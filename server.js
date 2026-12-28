@@ -1,5 +1,5 @@
 /* ============================================================
-   تواصل — الخادم (Server)
+   تواصل — الخادم (Server) — مع نظام الصداقات والبلاغات
    ============================================================ */
 const express      = require('express');
 const http         = require('http');
@@ -14,43 +14,42 @@ const crypto       = require('crypto');
 // ==================== 2) الإعدادات ====================
 const PORT           = process.env.PORT || 3000;
 const JWT_SECRET     = process.env.JWT_SECRET || 'tawasul-secret-change-me-in-production';
-// ✏️ كلمة سر المدير الجديدة
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '770mm712071';
-
-const ADMIN_PHONE = '770712071';
-const ADMIN_CODE  = '+967';
+const ADMIN_PHONE    = '770712071';
+const ADMIN_CODE     = '+967';
+const REPORTS_THRESHOLD = 50; // عدد البلاغات الفريدة لحذف الحساب
 
 const DATA_DIR   = path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
-
 if (!fs.existsSync(DATA_DIR))   fs.mkdirSync(DATA_DIR,   { recursive: true });
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-// ==================== 4) قاعدة البيانات (JSON) ====================
+// ==================== 4) قاعدة البيانات ====================
 const DB_FILES = {
-  users:    path.join(DATA_DIR, 'users.json'),
-  messages: path.join(DATA_DIR, 'messages.json'),
-  statuses: path.join(DATA_DIR, 'statuses.json')
+  users:        path.join(DATA_DIR, 'users.json'),
+  messages:     path.join(DATA_DIR, 'messages.json'),
+  statuses:     path.join(DATA_DIR, 'statuses.json'),
+  requests:     path.join(DATA_DIR, 'requests.json'),
+  reports:      path.join(DATA_DIR, 'reports.json'),
+  bannedPhones: path.join(DATA_DIR, 'bannedPhones.json')
 };
 
-const db = { users: [], messages: {}, statuses: [] };
+const db = {
+  users: [], messages: {}, statuses: [],
+  requests: [], reports: [], bannedPhones: []
+};
 
 function loadDB() {
   Object.entries(DB_FILES).forEach(([key, file]) => {
-    try {
-      if (fs.existsSync(file)) db[key] = JSON.parse(fs.readFileSync(file, 'utf8'));
-    } catch (err) { console.error(`⚠️ خطأ في قراءة ${file}:`, err.message); }
+    try { if (fs.existsSync(file)) db[key] = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch (err) { console.error(`⚠️ خطأ في قراءة ${file}:`, err.message); }
   });
   if (!db.users.find(u => u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE)) {
     db.users.push({
-      phone: ADMIN_PHONE,
-      countryCode: ADMIN_CODE,
-      country: 'اليمن',
-      countryFlag: '🇾🇪',
-      name: 'المدير',
-      username: 'admin',
-      isAdmin: true,
-      createdAt: Date.now()
+      phone: ADMIN_PHONE, countryCode: ADMIN_CODE,
+      country: 'اليمن', countryFlag: '🇾🇪',
+      name: 'المدير', username: 'admin',
+      isAdmin: true, createdAt: Date.now()
     });
     saveDB();
     console.log('✅ تم بذر حساب المدير الرئيسي');
@@ -66,16 +65,48 @@ function saveDB() {
 
 loadDB();
 
-// ==================== 5) خرائط الحالة الحية ====================
+// ==================== 5) الحالة الحية ====================
 const onlineUsers = new Map();
-const socketInfo = new Map();
+const socketInfo  = new Map();
 
-// ==================== 6) أدوات مساعدة ====================
+// ==================== 6) أدوات ====================
 function uid(user) { return `${user.countryCode}:${user.phone}`; }
 function convKey(u1, u2) { return [u1, u2].sort().join('__'); }
 function getUserByUid(u) { return db.users.find(x => uid(x) === u); }
-function getUserByPhone(countryCode, phone) {
-  return db.users.find(u => u.countryCode === countryCode && u.phone === phone);
+function getUserByPhone(cc, p) { return db.users.find(u => u.countryCode === cc && u.phone === p); }
+
+function isMainAdmin(user) { return user && user.phone === ADMIN_PHONE && user.countryCode === ADMIN_CODE; }
+
+function isBanned(countryCode, phone) {
+  return db.bannedPhones.some(b => b.countryCode === countryCode && b.phone === phone);
+}
+
+function areFriends(u1, u2) {
+  return db.requests.some(r =>
+    r.status === 'accepted' &&
+    ((r.from === u1 && r.to === u2) || (r.from === u2 && r.to === u1))
+  );
+}
+
+function getRequestBetween(u1, u2) {
+  return db.requests.find(r =>
+    (r.from === u1 && r.to === u2) || (r.from === u2 && r.to === u1)
+  );
+}
+
+function userSummary(u) {
+  if (!u) return null;
+  return {
+    uid: uid(u), name: u.name, username: u.username, avatar: u.avatar,
+    country: u.country, countryFlag: u.countryFlag,
+    countryCode: u.countryCode, phone: u.phone,
+    isAdmin: u.isAdmin, createdAt: u.createdAt
+  };
+}
+
+function emitToUser(userUid, event, payload) {
+  const socks = onlineUsers.get(userUid);
+  if (socks) socks.forEach(sid => io.to(sid).emit(event, payload));
 }
 
 function subnet(ip) {
@@ -87,7 +118,7 @@ function subnet(ip) {
   return clean;
 }
 
-// ==================== 7) Multer (يدعم الصوتيات) ====================
+// ==================== 7) Multer ====================
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, UPLOAD_DIR),
@@ -98,11 +129,8 @@ const upload = multer({
   }),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    // ✏️ إضافة webm/ogg/m4a/aac/opus للرسائل الصوتية
     const allowed = /\.(jpg|jpeg|png|gif|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac|opus|pdf|doc|docx|xls|xlsx|txt|zip|rar)$/i;
-    if (!allowed.test(path.extname(file.originalname))) {
-      return cb(new Error('امتداد الملف غير مدعوم'));
-    }
+    if (!allowed.test(path.extname(file.originalname))) return cb(new Error('امتداد الملف غير مدعوم'));
     cb(null, true);
   }
 });
@@ -118,7 +146,6 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
-
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 const STATIC_BLOCKLIST = ['/data', '/server.js', '/package.json', '/package-lock.json', '/.env', '/.git'];
@@ -129,59 +156,47 @@ app.use((req, res, next) => {
   }
   next();
 });
-
 app.use(express.static(__dirname));
 
-// ==================== 9) مصادقة JWT ====================
+// ==================== 9) مصادقة ====================
 function signToken(user) {
   return jwt.sign(
     { uid: uid(user), phone: user.phone, countryCode: user.countryCode, isAdmin: !!user.isAdmin },
-    JWT_SECRET,
-    { expiresIn: '30d' }
+    JWT_SECRET, { expiresIn: '30d' }
   );
 }
 
 function authMiddleware(req, res, next) {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/, '');
   if (!token) return res.status(401).json({ error: 'لا يوجد رمز دخول' });
-
   try {
     const payload = jwt.verify(token, JWT_SECRET);
     const user = getUserByUid(payload.uid);
     if (!user) return res.status(401).json({ error: 'المستخدم غير موجود' });
-    req.user = user;
-    req.uid = uid(user);
+    req.user = user; req.uid = uid(user);
     next();
-  } catch (err) {
-    return res.status(401).json({ error: 'رمز الدخول غير صالح' });
-  }
+  } catch { return res.status(401).json({ error: 'رمز الدخول غير صالح' }); }
 }
 
 function adminOnly(req, res, next) {
-  if (!req.user?.isAdmin) {
-    return res.status(403).json({ error: 'هذه الصفحة للمدراء فقط' });
-  }
+  if (!req.user?.isAdmin) return res.status(403).json({ error: 'هذه الصفحة للمدراء فقط' });
   next();
 }
 
 // ==================== 10) REST API ====================
 
 app.get('/api/health', (req, res) => {
-  res.json({
-    ok: true,
-    users: db.users.length,
-    conversations: Object.keys(db.messages).length,
-    online: onlineUsers.size
-  });
+  res.json({ ok: true, users: db.users.length, conversations: Object.keys(db.messages).length, online: onlineUsers.size });
 });
 
 // ---------- Auth ----------
 app.post('/api/auth/check-phone', (req, res) => {
   const { countryCode, phone } = req.body || {};
   if (!countryCode || !phone) return res.status(400).json({ error: 'countryCode و phone مطلوبان' });
+  // ✏️ إذا كان الرقم محظوراً — نبلّغ بأنه موجود (لمنع التسجيل)
   const existing = getUserByPhone(countryCode, phone);
-  res.json({ exists: !!existing });
+  const banned = isBanned(countryCode, phone);
+  res.json({ exists: !!existing, banned });
 });
 
 app.post('/api/auth/login', (req, res) => {
@@ -196,26 +211,25 @@ app.post('/api/auth/register', (req, res) => {
   const { countryCode, phone, country, countryFlag, name, username } = req.body || {};
   if (!countryCode || !phone || !name || !username) return res.status(400).json({ error: 'جميع الحقول مطلوبة' });
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _' });
+
+  // ✏️ فحص الحظر
+  if (isBanned(countryCode, phone)) {
+    return res.status(403).json({ error: 'هذا الرقم محظور نهائياً ولا يمكن التسجيل به مرة أخرى' });
+  }
   if (getUserByPhone(countryCode, phone)) return res.status(409).json({ error: 'هذا الرقم مسجّل من قبل' });
   if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return res.status(409).json({ error: 'اسم المستخدم محجوز' });
 
   const newUser = {
-    phone, countryCode,
-    country: country || 'غير محدد',
-    countryFlag: countryFlag || '🌍',
-    name: name.trim(),
-    username: username.toLowerCase(),
+    phone, countryCode, country: country || 'غير محدد', countryFlag: countryFlag || '🌍',
+    name: name.trim(), username: username.toLowerCase(),
     isAdmin: phone === ADMIN_PHONE && countryCode === ADMIN_CODE,
     createdAt: Date.now()
   };
-  db.users.push(newUser);
-  saveDB();
+  db.users.push(newUser); saveDB();
   res.json({ token: signToken(newUser), user: newUser });
 });
 
-app.get('/api/auth/me', authMiddleware, (req, res) => {
-  res.json({ user: req.user });
-});
+app.get('/api/auth/me', authMiddleware, (req, res) => res.json({ user: req.user }));
 
 // ---------- Users ----------
 app.get('/api/users/check-username', (req, res) => {
@@ -223,6 +237,15 @@ app.get('/api/users/check-username', (req, res) => {
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) return res.json({ available: false, reason: 'invalid' });
   const taken = db.users.some(x => x.username.toLowerCase() === u);
   res.json({ available: !taken });
+});
+
+// 🆕 دليل كل المستخدمين
+app.get('/api/users', authMiddleware, (req, res) => {
+  const users = db.users
+    .filter(u => uid(u) !== req.uid)
+    .map(userSummary)
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+  res.json({ users });
 });
 
 app.get('/api/users/search', authMiddleware, (req, res) => {
@@ -235,26 +258,21 @@ app.get('/api/users/search', authMiddleware, (req, res) => {
       (u.username || '').toLowerCase().includes(q) ||
       (u.phone || '').includes(q)
     )
-    .slice(0, 30);
+    .slice(0, 30)
+    .map(userSummary);
   res.json({ users: results });
 });
 
+// ✏️ معدّلة: تضيف phone/countryCode/createdAt
 app.get('/api/users/:uid', authMiddleware, (req, res) => {
   const user = getUserByUid(req.params.uid);
   if (!user) return res.status(404).json({ error: 'المستخدم غير موجود' });
-  res.json({
-    user: {
-      uid: uid(user), name: user.name, username: user.username,
-      avatar: user.avatar, country: user.country,
-      countryFlag: user.countryFlag, isAdmin: user.isAdmin
-    }
-  });
+  res.json({ user: userSummary(user) });
 });
 
 app.put('/api/users/me', authMiddleware, (req, res) => {
   const { name, username, avatar } = req.body || {};
   const user = req.user;
-
   if (name !== undefined) {
     if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير جداً' });
     user.name = name.trim();
@@ -266,10 +284,171 @@ app.put('/api/users/me', authMiddleware, (req, res) => {
     user.username = u;
   }
   if (avatar !== undefined) user.avatar = avatar;
-
   saveDB();
   io.emit('user:update', { uid: req.uid, name: user.name, username: user.username, avatar: user.avatar });
   res.json({ user });
+});
+
+// ---------- 🆕 Friend Requests ----------
+app.post('/api/requests', authMiddleware, (req, res) => {
+  const { to } = req.body || {};
+  if (!to) return res.status(400).json({ error: 'to مطلوب' });
+  if (to === req.uid) return res.status(400).json({ error: 'لا يمكن إرسال طلب لنفسك' });
+  if (!getUserByUid(to)) return res.status(404).json({ error: 'المستخدم غير موجود' });
+  if (areFriends(req.uid, to)) return res.status(409).json({ error: 'أنتما صديقان بالفعل' });
+
+  const existing = getRequestBetween(req.uid, to);
+  if (existing && existing.status === 'pending') {
+    if (existing.from === req.uid) return res.status(409).json({ error: 'الطلب مُرسل بالفعل' });
+    // الطرف الآخر أرسل لي — اقبل تلقائياً
+    existing.status = 'accepted';
+    existing.acceptedAt = Date.now();
+    saveDB();
+    emitToUser(existing.from, 'request:accepted', { request: existing });
+    emitToUser(existing.to,   'request:accepted', { request: existing });
+    return res.json({ request: existing, accepted: true });
+  }
+
+  const request = {
+    id: crypto.randomUUID(),
+    from: req.uid, to,
+    status: 'pending',
+    createdAt: Date.now()
+  };
+  db.requests.push(request);
+  saveDB();
+  emitToUser(to, 'request:new', { request });
+  res.json({ request });
+});
+
+app.get('/api/requests', authMiddleware, (req, res) => {
+  const incoming = db.requests
+    .filter(r => r.to === req.uid && r.status === 'pending')
+    .map(r => ({ ...r, user: userSummary(getUserByUid(r.from)) }));
+  const outgoing = db.requests
+    .filter(r => r.from === req.uid && r.status === 'pending')
+    .map(r => ({ ...r, user: userSummary(getUserByUid(r.to)) }));
+  res.json({ incoming, outgoing });
+});
+
+app.post('/api/requests/:id/accept', authMiddleware, (req, res) => {
+  const r = db.requests.find(x => x.id === req.params.id);
+  if (!r) return res.status(404).json({ error: 'الطلب غير موجود' });
+  if (r.to !== req.uid) return res.status(403).json({ error: 'لا يمكنك قبول هذا الطلب' });
+  if (r.status !== 'pending') return res.status(400).json({ error: 'الطلب مُعالج' });
+  r.status = 'accepted';
+  r.acceptedAt = Date.now();
+  saveDB();
+  emitToUser(r.from, 'request:accepted', { request: r });
+  emitToUser(r.to,   'request:accepted', { request: r });
+  res.json({ request: r });
+});
+
+app.post('/api/requests/:id/reject', authMiddleware, (req, res) => {
+  const r = db.requests.find(x => x.id === req.params.id);
+  if (!r) return res.status(404).json({ error: 'الطلب غير موجود' });
+  if (r.to !== req.uid) return res.status(403).json({ error: 'لا يمكنك رفض هذا الطلب' });
+  if (r.status !== 'pending') return res.status(400).json({ error: 'الطلب مُعالج' });
+  db.requests = db.requests.filter(x => x.id !== req.params.id);
+  saveDB();
+  emitToUser(r.from, 'request:rejected', { request: r });
+  res.json({ ok: true });
+});
+
+// ---------- 🆕 Friends ----------
+app.get('/api/friends', authMiddleware, (req, res) => {
+  const friends = db.requests
+    .filter(r => r.status === 'accepted' && (r.from === req.uid || r.to === req.uid))
+    .map(r => {
+      const otherUid = r.from === req.uid ? r.to : r.from;
+      const u = getUserByUid(otherUid);
+      if (!u) return null;
+      const key = convKey(req.uid, otherUid);
+      const msgs = db.messages[key] || [];
+      return {
+        otherUid,
+        otherUser: userSummary(u),
+        lastMessage: msgs[msgs.length - 1] || null,
+        count: msgs.length,
+        since: r.acceptedAt || r.createdAt
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => {
+      const at = a.lastMessage?.timestamp || a.since;
+      const bt = b.lastMessage?.timestamp || b.since;
+      return bt - at;
+    });
+  res.json({ friends });
+});
+
+app.delete('/api/friends/:uid', authMiddleware, (req, res) => {
+  const otherUid = req.params.uid;
+  db.requests = db.requests.filter(r => !(
+    (r.from === req.uid && r.to === otherUid) ||
+    (r.from === otherUid && r.to === req.uid)
+  ));
+  // حذف الرسائل بين الطرفين
+  delete db.messages[convKey(req.uid, otherUid)];
+  saveDB();
+  emitToUser(otherUid, 'friend:deleted', { uid1: req.uid, uid2: otherUid });
+  res.json({ ok: true });
+});
+
+// ---------- 🆕 Reports ----------
+app.post('/api/reports', authMiddleware, (req, res) => {
+  const { targetUid, reason } = req.body || {};
+  if (!targetUid) return res.status(400).json({ error: 'targetUid مطلوب' });
+  if (targetUid === req.uid) return res.status(400).json({ error: 'لا يمكنك الإبلاغ عن نفسك' });
+
+  const target = getUserByUid(targetUid);
+  if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
+
+  // ✏️ منع الإبلاغ عن المدير الرئيسي
+  if (isMainAdmin(target)) {
+    return res.status(403).json({ error: 'لا يمكن الإبلاغ عن المدير الرئيسي' });
+  }
+
+  // منع التكرار
+  const already = db.reports.some(r => r.reporter === req.uid && r.target === targetUid);
+  if (already) return res.status(409).json({ error: 'لقد أبلغت عن هذا المستخدم بالفعل' });
+
+  db.reports.push({
+    id: crypto.randomUUID(),
+    reporter: req.uid,
+    target: targetUid,
+    reason: (reason || '').slice(0, 500),
+    createdAt: Date.now()
+  });
+  saveDB();
+
+  // عدد البلاغات الفريدة
+  const reporters = new Set(db.reports.filter(r => r.target === targetUid).map(r => r.reporter));
+  const count = reporters.size;
+
+  // ✏️ وصل للحد → حذف + حظر
+  if (count >= REPORTS_THRESHOLD) {
+    db.bannedPhones.push({
+      countryCode: target.countryCode,
+      phone: target.phone,
+      bannedAt: Date.now(),
+      reason: 'تجاوز حد البلاغات',
+      reportCount: count
+    });
+    db.users = db.users.filter(u => uid(u) !== targetUid);
+    Object.keys(db.messages).forEach(k => { if (k.includes(targetUid)) delete db.messages[k]; });
+    db.statuses = db.statuses.filter(s => s.uid !== targetUid);
+    db.requests = db.requests.filter(r => r.from !== targetUid && r.to !== targetUid);
+    saveDB();
+
+    // طرد المستخدم
+    const socks = onlineUsers.get(targetUid);
+    if (socks) socks.forEach(sid => io.sockets.sockets.get(sid)?.disconnect(true));
+
+    return res.json({ ok: true, banned: true, reportCount: count });
+  }
+
+  res.json({ ok: true, reportCount: count });
 });
 
 // ---------- Messages ----------
@@ -278,26 +457,22 @@ app.get('/api/messages/:otherUid', authMiddleware, (req, res) => {
   res.json({ messages: db.messages[key] || [] });
 });
 
+// ✏️ معدّلة: تتحقق من الصداقة
 app.post('/api/messages/:otherUid', authMiddleware, (req, res) => {
   const otherUid = req.params.otherUid;
+  if (!areFriends(req.uid, otherUid)) return res.status(403).json({ error: 'يجب أن تكونا صديقين لإرسال الرسائل' });
   const { type = 'text', text, file, fileName, fileSize, mime, duration } = req.body || {};
   if (!text && !file) return res.status(400).json({ error: 'محتوى الرسالة مطلوب' });
   if (!getUserByUid(otherUid)) return res.status(404).json({ error: 'المستخدم المستقبِل غير موجود' });
 
   const key = convKey(req.uid, otherUid);
   if (!db.messages[key]) db.messages[key] = [];
-
   const msg = {
-    id: crypto.randomUUID(),
-    from: req.uid, timestamp: Date.now(),
+    id: crypto.randomUUID(), from: req.uid, timestamp: Date.now(),
     type, text, file, fileName, fileSize, mime, duration
   };
-  db.messages[key].push(msg);
-  saveDB();
-
-  const targetSockets = onlineUsers.get(otherUid) || new Set();
-  targetSockets.forEach(sid => io.to(sid).emit('message:new', { message: msg, from: req.uid }));
-
+  db.messages[key].push(msg); saveDB();
+  emitToUser(otherUid, 'message:new', { message: msg, from: req.uid });
   res.json({ message: msg });
 });
 
@@ -311,13 +486,8 @@ app.get('/api/conversations', authMiddleware, (req, res) => {
     const otherUser = getUserByUid(otherUid);
     if (!otherUser) return;
     convs.push({
-      otherUid,
-      otherUser: {
-        name: otherUser.name, username: otherUser.username, avatar: otherUser.avatar,
-        country: otherUser.country, countryFlag: otherUser.countryFlag
-      },
-      lastMessage: msgs[msgs.length - 1],
-      count: msgs.length
+      otherUid, otherUser: userSummary(otherUser),
+      lastMessage: msgs[msgs.length - 1], count: msgs.length
     });
   });
   convs.sort((a, b) => b.lastMessage.timestamp - a.lastMessage.timestamp);
@@ -330,11 +500,7 @@ app.get('/api/statuses', authMiddleware, (req, res) => {
   const valid = db.statuses.filter(s => now - s.timestamp < 24 * 3600 * 1000);
   const withAuthor = (s) => {
     const u = getUserByUid(s.uid);
-    return {
-      ...s,
-      author: u ? { uid: s.uid, name: u.name, username: u.username, avatar: u.avatar }
-                : { uid: s.uid, name: s.uid, username: '' }
-    };
+    return { ...s, author: u ? userSummary(u) : { uid: s.uid, name: s.uid, username: '' } };
   };
   const others = valid.filter(s => s.uid !== req.uid).map(withAuthor);
   const mine   = valid.filter(s => s.uid === req.uid).map(withAuthor);
@@ -344,16 +510,13 @@ app.get('/api/statuses', authMiddleware, (req, res) => {
 app.post('/api/statuses', authMiddleware, (req, res) => {
   const { text, image } = req.body || {};
   if (!text && !image) return res.status(400).json({ error: 'محتوى الحالة مطلوب' });
-
   const status = { id: crypto.randomUUID(), uid: req.uid, text: text || '', image: image || null, timestamp: Date.now() };
   db.statuses.push(status);
   const now = Date.now();
   db.statuses = db.statuses.filter(s => now - s.timestamp < 24 * 3600 * 1000);
   saveDB();
-
   io.emit('status:new', {
-    status,
-    author: { uid: req.uid, name: req.user.name, username: req.user.username, avatar: req.user.avatar }
+    status, author: userSummary(req.user)
   });
   res.json({ status });
 });
@@ -362,20 +525,14 @@ app.delete('/api/statuses/:id', authMiddleware, (req, res) => {
   const idx = db.statuses.findIndex(s => s.id === req.params.id);
   if (idx < 0) return res.status(404).json({ error: 'الحالة غير موجودة' });
   if (db.statuses[idx].uid !== req.uid && !req.user.isAdmin) return res.status(403).json({ error: 'لا يمكنك حذف حالة غيرك' });
-  db.statuses.splice(idx, 1);
-  saveDB();
+  db.statuses.splice(idx, 1); saveDB();
   res.json({ ok: true });
 });
 
 // ---------- Upload ----------
 app.post('/api/upload', authMiddleware, upload.single('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'لم يتم إرسال ملف' });
-  res.json({
-    url: `/uploads/${req.file.filename}`,
-    name: req.file.originalname,
-    size: req.file.size,
-    mime: req.file.mimetype
-  });
+  res.json({ url: `/uploads/${req.file.filename}`, name: req.file.originalname, size: req.file.size, mime: req.file.mimetype });
 });
 
 // ---------- Admin ----------
@@ -393,34 +550,22 @@ app.get('/api/admin/users', authMiddleware, adminOnly, (req, res) => {
 app.post('/api/admin/users', authMiddleware, adminOnly, (req, res) => {
   const { countryCode, phone, country, countryFlag, name, username, isAdmin } = req.body || {};
   if (!countryCode || !phone || !name || !username) return res.status(400).json({ error: 'جميع الحقول مطلوبة' });
-  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _' });
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'اسم المستخدم غير صالح' });
   if (getUserByPhone(countryCode, phone)) return res.status(409).json({ error: 'هذا الرقم مسجّل من قبل' });
   if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return res.status(409).json({ error: 'اسم المستخدم محجوز' });
-
   const newUser = {
-    phone, countryCode,
-    country: country || 'غير محدد',
-    countryFlag: countryFlag || '🌍',
-    name: name.trim(),
-    username: username.toLowerCase(),
-    isAdmin: !!isAdmin,
-    createdAt: Date.now()
+    phone, countryCode, country: country || 'غير محدد', countryFlag: countryFlag || '🌍',
+    name: name.trim(), username: username.toLowerCase(), isAdmin: !!isAdmin, createdAt: Date.now()
   };
-  db.users.push(newUser);
-  saveDB();
+  db.users.push(newUser); saveDB();
   res.json({ user: newUser });
 });
 
 app.put('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   const target = getUserByUid(req.params.uid);
   if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
-
   const { name, username, isAdmin } = req.body || {};
-
-  if (name !== undefined) {
-    if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير' });
-    target.name = name.trim();
-  }
+  if (name !== undefined) { if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير' }); target.name = name.trim(); }
   if (username !== undefined) {
     const u = username.trim().toLowerCase();
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) return res.status(400).json({ error: 'اسم مستخدم غير صالح' });
@@ -428,28 +573,23 @@ app.put('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
     target.username = u;
   }
   if (isAdmin !== undefined) {
-    const isMainAdmin = target.phone === ADMIN_PHONE && target.countryCode === ADMIN_CODE;
-    if (isMainAdmin && !isAdmin) return res.status(403).json({ error: 'لا يمكن تخفيض صلاحية المدير الرئيسي' });
+    if (isMainAdmin(target) && !isAdmin) return res.status(403).json({ error: 'لا يمكن تخفيض صلاحية المدير الرئيسي' });
     target.isAdmin = !!isAdmin;
   }
-
-  saveDB();
-  res.json({ user: target });
+  saveDB(); res.json({ user: target });
 });
 
 app.delete('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   const target = getUserByUid(req.params.uid);
   if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
-  if (target.phone === ADMIN_PHONE && target.countryCode === ADMIN_CODE) return res.status(403).json({ error: 'لا يمكن حذف المدير الرئيسي' });
-
+  if (isMainAdmin(target)) return res.status(403).json({ error: 'لا يمكن حذف المدير الرئيسي' });
   db.users = db.users.filter(u => uid(u) !== req.params.uid);
   Object.keys(db.messages).forEach(k => { if (k.includes(req.params.uid)) delete db.messages[k]; });
   db.statuses = db.statuses.filter(s => s.uid !== req.params.uid);
+  db.requests = db.requests.filter(r => r.from !== req.params.uid && r.to !== req.params.uid);
   saveDB();
-
   const socks = onlineUsers.get(req.params.uid);
   if (socks) socks.forEach(sid => io.sockets.sockets.get(sid)?.disconnect(true));
-
   res.json({ ok: true });
 });
 
@@ -465,7 +605,6 @@ app.get('/api/admin/stats', authMiddleware, adminOnly, (req, res) => {
   });
   const now = Date.now();
   const activeStatuses = db.statuses.filter(s => now - s.timestamp < 24 * 3600 * 1000);
-
   res.json({
     usersCount: db.users.length,
     adminsCount: db.users.filter(u => u.isAdmin).length,
@@ -475,7 +614,10 @@ app.get('/api/admin/stats', authMiddleware, adminOnly, (req, res) => {
     filesCount: totalFiles,
     audiosCount: totalAudios,
     conversationsCount: Object.keys(db.messages).length,
-    statusesCount: activeStatuses.length
+    statusesCount: activeStatuses.length,
+    requestsCount: db.requests.filter(r => r.status === 'pending').length,
+    reportsCount: db.reports.length,
+    bannedCount: db.bannedPhones.length
   });
 });
 
@@ -484,14 +626,11 @@ app.get('/api/admin/conversations', authMiddleware, adminOnly, (req, res) => {
   Object.entries(db.messages).forEach(([key, msgs]) => {
     if (msgs.length === 0) return;
     const [u1, u2] = key.split('__');
-    const user1 = getUserByUid(u1);
-    const user2 = getUserByUid(u2);
+    const user1 = getUserByUid(u1), user2 = getUserByUid(u2);
     convs.push({
       key,
-      party1: user1 ? { uid: u1, name: user1.name, username: user1.username, avatar: user1.avatar }
-                     : { uid: u1, name: u1, username: '' },
-      party2: user2 ? { uid: u2, name: user2.name, username: user2.username, avatar: user2.avatar }
-                     : { uid: u2, name: u2, username: '' },
+      party1: user1 ? userSummary(user1) : { uid: u1, name: u1, username: '' },
+      party2: user2 ? userSummary(user2) : { uid: u2, name: u2, username: '' },
       count: msgs.length,
       lastMessage: msgs[msgs.length - 1]
     });
@@ -504,9 +643,8 @@ app.delete('/api/admin/statuses/expired', authMiddleware, adminOnly, (req, res) 
   const now = Date.now();
   const before = db.statuses.length;
   db.statuses = db.statuses.filter(s => now - s.timestamp < 24 * 3600 * 1000);
-  const removed = before - db.statuses.length;
   saveDB();
-  res.json({ ok: true, removed });
+  res.json({ ok: true, removed: before - db.statuses.length });
 });
 
 // ==================== 11) Socket.IO ====================
@@ -517,12 +655,9 @@ io.use((socket, next) => {
     const payload = jwt.verify(token, JWT_SECRET);
     const user = getUserByUid(payload.uid);
     if (!user) return next(new Error('user not found'));
-    socket.user = user;
-    socket.uid = uid(user);
+    socket.user = user; socket.uid = uid(user);
     next();
-  } catch {
-    next(new Error('invalid token'));
-  }
+  } catch { next(new Error('invalid token')); }
 });
 
 io.on('connection', (socket) => {
@@ -554,29 +689,29 @@ io.on('connection', (socket) => {
     const lanPeers = [];
     socketInfo.forEach((info, sid) => {
       if (sid === socket.id) return;
-      if (info.subnet === mySubnet && info.uid !== userUid) {
-        lanPeers.push({ uid: info.uid, ip: info.ip });
-      }
+      if (info.subnet === mySubnet && info.uid !== userUid) lanPeers.push({ uid: info.uid, ip: info.ip });
     });
     if (lanPeers.length > 0) socket.emit('lan:peers', { peers: lanPeers, mySubnet });
   }
 
+  // ✏️ معدّلة: تتحقق من الصداقة قبل الإرسال
   socket.on('message:send', (data) => {
     const { to, type = 'text', text, file, fileName, fileSize, mime, duration } = data || {};
     if (!to || !getUserByUid(to)) return;
 
+    if (!areFriends(userUid, to)) {
+      socket.emit('message:error', { error: 'يجب أن تكونا صديقين لإرسال الرسائل' });
+      return;
+    }
+
     const key = convKey(userUid, to);
     if (!db.messages[key]) db.messages[key] = [];
-
     const msg = {
       id: crypto.randomUUID(), from: userUid, timestamp: Date.now(),
       type, text, file, fileName, fileSize, mime, duration
     };
-    db.messages[key].push(msg);
-    saveDB();
-
-    const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('message:new', { message: msg, from: userUid }));
+    db.messages[key].push(msg); saveDB();
+    emitToUser(to, 'message:new', { message: msg, from: userUid });
     socket.emit('message:sent', { message: msg });
   });
 
