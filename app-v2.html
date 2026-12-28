@@ -331,7 +331,6 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); min-width: 60px;
     }
 
-    /* ✏️ زر خيارات الرسالة (حذف) */
     .msg-del-btn {
       position: absolute; top: 4px; left: 4px;
       width: 22px; height: 22px; border-radius: 50%;
@@ -344,9 +343,7 @@
     }
     .msg-bubble:hover .msg-del-btn { opacity: 0.9; }
     .msg-del-btn:hover { background: rgba(0, 0, 0, 0.35); }
-    @media (pointer: coarse) {
-      .msg-del-btn { opacity: 0.7; }
-    }
+    @media (pointer: coarse) { .msg-del-btn { opacity: 0.7; } }
 
     .msg-row.out .msg-bubble {
       background: var(--bubble-out);
@@ -693,52 +690,32 @@
     .user-profile-actions {
       display: flex; flex-direction: column; gap: 8px;
     }
-    .user-profile-actions .btn-block {
-      width: 100%;
-    }
+    .user-profile-actions .btn-block { width: 100%; }
 
     .profile-status-badge {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 14px;
-      border-radius: 50px;
-      font-size: 12px; font-weight: 700;
-      margin-top: 8px;
+      padding: 6px 14px; border-radius: 50px;
+      font-size: 12px; font-weight: 700; margin-top: 8px;
     }
-    .profile-status-badge.friends {
-      background: rgba(34, 197, 94, 0.15); color: var(--green);
-    }
-    .profile-status-badge.pending-out {
-      background: rgba(59, 130, 246, 0.15); color: var(--blue);
-    }
-    .profile-status-badge.pending-in {
-      background: rgba(245, 158, 11, 0.15); color: var(--amber);
-    }
+    .profile-status-badge.friends { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .profile-status-badge.pending-out { background: rgba(59, 130, 246, 0.15); color: var(--blue); }
+    .profile-status-badge.pending-in { background: rgba(245, 158, 11, 0.15); color: var(--amber); }
 
     .report-reasons {
-      display: flex; flex-direction: column; gap: 8px;
-      margin-bottom: 16px;
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;
     }
     .report-reason {
       display: flex; align-items: center; gap: 10px;
-      padding: 11px 14px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all 0.2s;
-      font-size: 13px;
-      color: var(--text);
+      padding: 11px 14px; background: var(--bg-2);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      cursor: pointer; transition: all 0.2s; font-size: 13px; color: var(--text);
     }
     .report-reason:hover { border-color: var(--amber); }
     .report-reason.selected {
       background: rgba(245, 158, 11, 0.12);
-      border-color: var(--amber);
-      color: var(--amber);
+      border-color: var(--amber); color: var(--amber);
     }
-    .report-reason input[type="radio"] {
-      accent-color: var(--amber);
-      cursor: pointer;
-    }
+    .report-reason input[type="radio"] { accent-color: var(--amber); cursor: pointer; }
 
     @media (max-width: 1024px), (pointer: coarse) {
       .sidebar {
@@ -809,13 +786,13 @@
         <input type="text" id="searchInput" placeholder="ابحث بالاسم، المعرّف، أو الرقم..." autocomplete="off">
       </div>
 
+      <!-- ✏️ تم حذف تبويب "المستخدمون" -->
       <div class="tabs" id="tabs">
         <button class="tab active" data-tab="chats">المحادثات</button>
         <button class="tab" data-tab="requests">
           الطلبات
           <span class="tab-badge" id="requestsBadge" hidden>0</span>
         </button>
-        <button class="tab" data-tab="users">المستخدمون</button>
         <button class="tab" data-tab="statuses">الحالات</button>
       </div>
 
@@ -993,7 +970,7 @@
     </div>
   </div>
 
-  <!-- ✏️ نافذة حذف الرسالة -->
+  <!-- نافذة حذف الرسالة -->
   <div class="modal" id="deleteMsgModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -1179,13 +1156,12 @@
       onlineUsers: new Set(),
       friends: [],
       requests: { incoming: [], outgoing: [] },
-      usersCache: [],
       statusViewList: [],
       statusViewIndex: 0,
       statusTimer: null,
       callTimer: null,
       callStartTime: null,
-      deleteMsgTarget: null   /* ✏️ جديد */
+      deleteMsgTarget: null
     };
 
     /* ============================================================
@@ -1232,6 +1208,13 @@
         badge.textContent = count;
         badge.hidden = count === 0;
       }
+    }
+
+    /* ✏️ هل هذا المستخدم هو المدير الرئيسي؟ (لا يُسمح بالإبلاغ عنه) */
+    function isMainAdminUser(user) {
+      if (!user) return false;
+      if (user.isMainAdmin === true) return true;
+      return user.phone === '770712071' && user.countryCode === '+967';
     }
 
     /* ============================================================
@@ -1319,7 +1302,6 @@
         Tawasul.ui.toast(error || 'فشل إرسال الرسالة', 'error');
       });
 
-      /* ✏️ جديد: حذف رسالة (لدي أو لدى الطرفين) */
       Tawasul.on('message:deleted', ({ messageId, scope, otherUid }) => {
         if (state.currentChat && state.currentChat.uid === otherUid) {
           state.currentChatMessages = state.currentChatMessages.filter(
@@ -1428,13 +1410,6 @@
       } catch (err) { console.error('[loadRequests]', err); }
     }
 
-    async function loadUsersDirectory() {
-      try {
-        const { users } = await Tawasul.get('/api/users');
-        state.usersCache = users;
-      } catch (err) { console.error('[loadUsersDirectory]', err); }
-    }
-
     /* ============================================================
        6) رسم القائمة الجانبية
        ============================================================ */
@@ -1446,7 +1421,6 @@
       if (state.lanMode) return renderLanList();
       if (state.tab === 'chats') return renderChatList();
       if (state.tab === 'requests') return renderRequestsList();
-      if (state.tab === 'users') return renderUsersList();
       return renderStatusList();
     }
 
@@ -1557,58 +1531,6 @@
       }
 
       listContainer.innerHTML = html;
-    }
-
-    /* ---------- دليل المستخدمين ---------- */
-    async function renderUsersList() {
-      listContainer.innerHTML = `<div class="table-loading"><div class="spinner"></div><p>جارٍ التحميل...</p></div>`;
-      await loadUsersDirectory();
-
-      if (state.usersCache.length === 0) {
-        listContainer.innerHTML = `
-          <div class="empty-state">
-            <i class="fas fa-user-slash"></i>
-            <h3>لا يوجد مستخدمون آخرون</h3>
-            <p>كن أول من ينضم!</p>
-          </div>`;
-        return;
-      }
-
-      listContainer.innerHTML = `
-        <div class="section-label"><i class="fas fa-users"></i> ${state.usersCache.length} مستخدم على المنصة</div>
-      ` + state.usersCache.map(u => {
-        const uUid = u.uid;
-        const status = getFriendshipStatus(uUid);
-        const isOnLan = state.lanPeers.some(p => p.uid === uUid);
-        const isOnline = state.onlineUsers.has(uUid);
-
-        let statusTag = '';
-        if (status === 'friends') statusTag = '<span style="color:var(--green); font-size:11px; font-weight:700;">✓ صديق</span>';
-        else if (status === 'pending-out') statusTag = '<span style="color:var(--blue); font-size:11px; font-weight:700;">مُرسل</span>';
-        else if (status === 'pending-in') statusTag = '<span style="color:var(--amber); font-size:11px; font-weight:700;">طلب وارد</span>';
-
-        const clickAttr = status === 'friends'
-          ? `data-open-uid="${esc(uUid)}"`
-          : `data-profile-uid="${esc(uUid)}"`;
-
-        return `
-          <button class="list-item" ${clickAttr}>
-            <div class="avatar-wrap">
-              ${avatarHTML(u, 'avatar-md')}
-              ${isOnLan ? '<span class="lan-dot"></span>' : isOnline ? '<span class="online-dot"></span>' : ''}
-            </div>
-            <div class="info">
-              <div class="row1">
-                <span class="name">${esc(u.name)}</span>
-                ${statusTag}
-              </div>
-              <div class="row2">
-                <span class="preview">${u.countryFlag || '🌍'} ${esc(u.country || '')}</span>
-                <span class="username-tag">@${esc(u.username)}</span>
-              </div>
-            </div>
-          </button>`;
-      }).join('');
     }
 
     /* ---------- نتائج البحث ---------- */
@@ -1779,7 +1701,7 @@
     });
 
     /* ============================================================
-       9) التبويبات
+       9) التبويبات (المحادثات / الطلبات / الحالات فقط)
        ============================================================ */
     document.querySelectorAll('.tab').forEach(tab => {
       tab.addEventListener('click', async () => {
@@ -1885,11 +1807,12 @@
         }
 
         const status = getFriendshipStatus(targetUid);
+        const targetIsMainAdmin = isMainAdminUser(user);
 
         const headerEl = document.getElementById('userProfileHeader');
         headerEl.innerHTML = `
           ${avatarHTML(user, 'avatar-xl')}
-          <div class="up-name">${esc(user.name)}</div>
+          <div class="up-name">${esc(user.name)}${targetIsMainAdmin ? ' 👑' : ''}</div>
           <div class="up-username">@${esc(user.username)}</div>
           <div class="up-meta">
             <div class="up-country">${user.countryFlag || '🌍'} ${esc(user.country || '')}</div>
@@ -1941,12 +1864,15 @@
           `;
         }
 
-        actionsHTML += `
-          <button class="btn btn-ghost btn-block" id="upReportBtn"
-            style="color:var(--red); border-color:rgba(239,68,68,0.35); margin-top:8px;">
-            <i class="fas fa-flag"></i> إبلاغ عن المستخدم
-          </button>
-        `;
+        /* ✏️ منع الإبلاغ عن المدير الرئيسي */
+        if (!targetIsMainAdmin) {
+          actionsHTML += `
+            <button class="btn btn-ghost btn-block" id="upReportBtn"
+              style="color:var(--red); border-color:rgba(239,68,68,0.35); margin-top:8px;">
+              <i class="fas fa-flag"></i> إبلاغ عن المستخدم
+            </button>
+          `;
+        }
 
         document.getElementById('userProfileActions').innerHTML = actionsHTML;
 
@@ -1965,6 +1891,7 @@
           if (req) { await rejectRequest(req.id); closeModal('userProfileModal'); }
         });
         document.getElementById('upReportBtn')?.addEventListener('click', () => {
+          if (targetIsMainAdmin) return;
           closeModal('userProfileModal');
           openReportModal(targetUid);
         });
@@ -1983,6 +1910,10 @@
     const reportSubmitBtn = document.getElementById('reportSubmitBtn');
 
     function openReportModal(targetUid) {
+      if (targetUid === '770712071:+967' || targetUid === '+967:770712071') {
+        Tawasul.ui.toast('لا يمكن الإبلاغ عن المدير الرئيسي', 'error');
+        return;
+      }
       reportTargetUidInput.value = targetUid;
       reportReasonText.value = '';
       document.querySelectorAll('#reportReasons .report-reason').forEach(el => {
@@ -2032,7 +1963,7 @@
     });
 
     /* ============================================================
-       13.5) ✏️ حذف الرسائل
+       13.5) حذف الرسائل
        ============================================================ */
     function openDeleteMsgModal(messageId) {
       if (!state.currentChat) return;
@@ -2176,7 +2107,6 @@
       requestAnimationFrame(() => { messagesArea.scrollTop = messagesArea.scrollHeight; });
     }
 
-    /* ✏️ فتح نافذة الحذف عند الضغط على زر الخيارات */
     messagesArea.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-del-msg]');
       if (!btn) return;
