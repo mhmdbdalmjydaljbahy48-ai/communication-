@@ -385,6 +385,9 @@
             <button class="btn btn-ghost" id="exportUsersBtn">
               <i class="fas fa-download"></i> تصدير
             </button>
+            <button class="btn btn-danger" id="banNumberBtn">
+              <i class="fas fa-ban"></i> حظر رقم
+            </button>
             <button class="btn btn-primary" id="addUserBtn">
               <i class="fas fa-plus"></i> إضافة مستخدم
             </button>
@@ -553,12 +556,17 @@
         <div class="hint">حروف إنجليزية وأرقام و _ فقط (3-20 حرفاً)</div>
       </div>
       <div class="field">
-        <label>رقم الهاتف (لا يمكن تغييره)</label>
-        <input type="text" id="editPhone" dir="ltr" style="text-align:right;" disabled>
+        <label>رمز الدولة</label>
+        <input type="text" id="editCountryCode" dir="ltr" style="text-align:right;" placeholder="+967" maxlength="5">
+        <div class="hint">يبدأ بـ + متبوعاً بـ 1-4 أرقام (مثال: +967)</div>
       </div>
       <div class="field">
-        <label>الدولة (لا يمكن تغييرها)</label>
-        <input type="text" id="editCountry" disabled>
+        <label>رقم الهاتف (بدون رمز الدولة)</label>
+        <input type="text" id="editPhone" dir="ltr" style="text-align:right;" placeholder="770712071" maxlength="15">
+      </div>
+      <div class="field">
+        <label>الدولة</label>
+        <input type="text" id="editCountry" placeholder="اليمن">
       </div>
 
       <div class="modal-actions">
@@ -618,6 +626,42 @@
       <div class="modal-actions">
         <button class="btn btn-ghost" id="confirmCancel">إلغاء</button>
         <button class="btn btn-danger" id="confirmOk">نعم، احذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ نافذة حظر رقم ============ -->
+  <div class="modal" id="banModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-ban"></i> حظر رقم</h3>
+        <button class="modal-close" data-close="banModal"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <input type="hidden" id="banTargetUid">
+
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px; line-height:1.8;">
+        سيتم حظر الرقم نهائياً ومنع التسجيل به مرة أخرى. إذا كان الرقم مسجّلاً لحساب حالياً، سيتم حذف الحساب وكل بياناته.
+      </p>
+
+      <div class="field">
+        <label>رمز الدولة</label>
+        <input type="text" id="banCountryCode" dir="ltr" style="text-align:right;" placeholder="+967" maxlength="5">
+      </div>
+      <div class="field">
+        <label>رقم الهاتف (بدون رمز الدولة)</label>
+        <input type="text" id="banPhone" dir="ltr" style="text-align:right;" placeholder="770712071" maxlength="15">
+      </div>
+      <div class="field">
+        <label>السبب (اختياري)</label>
+        <input type="text" id="banReason" maxlength="200" placeholder="سبب الحظر">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close="banModal">إلغاء</button>
+        <button class="btn btn-danger" id="saveBanBtn">
+          <i class="fas fa-ban"></i> حظر
+        </button>
       </div>
     </div>
   </div>
@@ -976,6 +1020,9 @@
                   : `<button class="action-btn promote" data-action="promote" data-uid="${esc(targetUid)}" title="ترقية إلى مدير">
                        <i class="fas fa-user-shield"></i>
                      </button>`}
+                <button class="action-btn delete" data-action="ban" data-uid="${esc(targetUid)}" title="حظر الرقم">
+                  <i class="fas fa-ban"></i>
+                </button>
                 <button class="action-btn delete" data-action="delete" data-uid="${esc(targetUid)}"
                   title="${isMainAdmin ? 'لا يمكن حذف المدير الرئيسي' : 'حذف'}"
                   ${(isSelf || isMainAdmin) ? 'disabled' : ''}>
@@ -998,6 +1045,7 @@
       if (action === 'edit') openEditUser(targetUid);
       else if (action === 'promote') promoteUser(targetUid);
       else if (action === 'demote') demoteUser(targetUid);
+      else if (action === 'ban') openBanModalForUser(targetUid);
       else if (action === 'delete') confirmDeleteUser(targetUid);
     });
 
@@ -1009,8 +1057,9 @@
       document.getElementById('editUid').value = targetUid;
       document.getElementById('editName').value = user.name;
       document.getElementById('editUsername').value = user.username;
-      document.getElementById('editPhone').value = user.countryCode + ' ' + user.phone;
-      document.getElementById('editCountry').value = `${user.countryFlag || '🌍'} ${user.country || ''}`;
+      document.getElementById('editCountryCode').value = user.countryCode || '';
+      document.getElementById('editPhone').value = user.phone || '';
+      document.getElementById('editCountry').value = user.country || '';
 
       showModal('editUserModal');
     }
@@ -1019,6 +1068,9 @@
       const targetUid = document.getElementById('editUid').value;
       const newName = document.getElementById('editName').value.trim();
       const newUsername = document.getElementById('editUsername').value.trim().toLowerCase();
+      const newCountryCode = document.getElementById('editCountryCode').value.trim();
+      const newPhone = document.getElementById('editPhone').value.trim();
+      const newCountry = document.getElementById('editCountry').value.trim();
 
       if (newName.length < 2) {
         Tawasul.ui.toast('الاسم قصير جداً', 'error');
@@ -1028,6 +1080,14 @@
         Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error');
         return;
       }
+      if (!/^\+\d{1,4}$/.test(newCountryCode)) {
+        Tawasul.ui.toast('رمز الدولة يجب أن يبدأ بـ + (مثال: +967)', 'error');
+        return;
+      }
+      if (!/^\d{7,15}$/.test(newPhone)) {
+        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error');
+        return;
+      }
 
       const btn = document.getElementById('saveEditBtn');
       const originalHtml = btn.innerHTML;
@@ -1035,21 +1095,27 @@
       btn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الحفظ...';
 
       try {
-        await Tawasul.put(`/api/admin/users/${encodeURIComponent(targetUid)}`, {
+        const res = await Tawasul.put(`/api/admin/users/${encodeURIComponent(targetUid)}`, {
           name: newName,
-          username: newUsername
+          username: newUsername,
+          countryCode: newCountryCode,
+          phone: newPhone,
+          country: newCountry
         });
 
         const idx = state.users.findIndex(u => uid(u) === targetUid);
         if (idx >= 0) {
-          state.users[idx].name = newName;
-          state.users[idx].username = newUsername;
+          const wasOnline = state.users[idx]._online;
+          state.users[idx] = { ...res.user, _online: wasOnline };
         }
 
         if (targetUid === uid(state.me)) {
-          const me = await Tawasul.auth.me();
-          state.me = me;
-          document.getElementById('adminName').textContent = me.name;
+          state.me = res.user;
+          if (res.token) Tawasul.auth.setToken(res.token);
+          Tawasul.auth.setUser(res.user);
+          document.getElementById('adminName').textContent = res.user.name;
+          document.getElementById('adminAvatar').textContent =
+            (res.user.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
         }
 
         closeModal('editUserModal');
@@ -1089,6 +1155,72 @@
         Tawasul.ui.toast(err.message || 'فشل إلغاء الصلاحية', 'error');
       }
     }
+
+    /* ---------- حظر رقم ---------- */
+    function openBanModalForUser(targetUid) {
+      const user = state.users.find(u => uid(u) === targetUid);
+      if (!user) return;
+
+      document.getElementById('banTargetUid').value = targetUid;
+      document.getElementById('banCountryCode').value = user.countryCode || '';
+      document.getElementById('banPhone').value = user.phone || '';
+      document.getElementById('banReason').value = '';
+      showModal('banModal');
+    }
+
+    document.getElementById('banNumberBtn').addEventListener('click', () => {
+      document.getElementById('banTargetUid').value = '';
+      document.getElementById('banCountryCode').value = '';
+      document.getElementById('banPhone').value = '';
+      document.getElementById('banReason').value = '';
+      showModal('banModal');
+    });
+
+    document.getElementById('saveBanBtn').addEventListener('click', async () => {
+      const targetUid = document.getElementById('banTargetUid').value.trim();
+      const cc = document.getElementById('banCountryCode').value.trim();
+      const phone = document.getElementById('banPhone').value.trim();
+      const reason = document.getElementById('banReason').value.trim();
+
+      if (!/^\+\d{1,4}$/.test(cc)) {
+        Tawasul.ui.toast('رمز الدولة يجب أن يبدأ بـ + (مثال: +967)', 'error');
+        return;
+      }
+      if (!/^\d{7,15}$/.test(phone)) {
+        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('saveBanBtn');
+      const original = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الحظر...';
+
+      try {
+        const payload = { countryCode: cc, phone, reason };
+        if (targetUid) payload.targetUid = targetUid;
+
+        await Tawasul.post('/api/admin/ban', payload);
+        closeModal('banModal');
+
+        const bannedUid = `${cc}:${phone}`;
+        if (bannedUid === uid(state.me)) {
+          Tawasul.ui.toast('تم حظر رقمك — سيتم تسجيل خروجك', 'info', 2500);
+          setTimeout(() => { Tawasul.auth.logout(); window.location.href = 'login-v2.html'; }, 1200);
+          return;
+        }
+
+        state.users = state.users.filter(u => !(u.countryCode === cc && u.phone === phone));
+        renderAll();
+        Tawasul.ui.toast('تم حظر الرقم', 'success');
+
+      } catch (err) {
+        Tawasul.ui.toast(err.message || 'فشل الحظر', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = original;
+      }
+    });
 
     /* ---------- حذف (تأكيد) ---------- */
     function confirmDeleteUser(targetUid) {
@@ -1158,7 +1290,6 @@
       btn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الإضافة...';
 
       try {
-        /* ✏️ معدّلة: نقطة إدارية مخصصة بدل الحل المؤقت القديم */
         const newUserData = await Tawasul.post('/api/admin/users', {
           countryCode,
           phone,
@@ -1197,7 +1328,6 @@
     /* ============================================================
        10) إحصائيات الرسائل
        ============================================================ */
-    /* ✏️ معدّلة: تستخدم /api/admin/conversations لعرض كل المحادثات */
     async function renderMessagesStats() {
       const s = state.stats;
       if (!s) return;
