@@ -168,6 +168,25 @@
     }
     .filter-select:focus { outline: none; border-color: var(--amber); }
 
+    /* ✏️ select داخل النماذج */
+    .field select {
+      width: 100%;
+      padding: 11px 14px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .field select:focus {
+      outline: none;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+
     .user-cell { display: flex; align-items: center; gap: 12px; }
     .user-cell .name {
       font-weight: 800; font-size: 13px;
@@ -179,10 +198,16 @@
       direction: ltr; text-align: right; font-weight: 700;
     }
 
+    /* ✏️ إصلاح عرض الرقم (كان يقتطع +9) */
     .phone-cell {
-      direction: ltr; text-align: right;
-      font-weight: 600; font-size: 13px;
+      direction: ltr;
+      text-align: left;
+      font-weight: 600;
+      font-size: 13px;
       white-space: nowrap;
+      min-width: 130px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.3px;
     }
 
     .country-tag {
@@ -261,7 +286,6 @@
   </div>
 
   <div class="layout">
-    <!-- ============ الشريط الجانبي ============ -->
     <aside class="sidebar" id="sidebar">
       <div class="brand">
         <span class="brand-mark"><i class="fas fa-shield-halved"></i></span>
@@ -308,7 +332,6 @@
 
     <div class="overlay" id="overlay"></div>
 
-    <!-- ============ المحتوى الرئيسي ============ -->
     <main class="main">
 
       <div class="mobile-header">
@@ -555,18 +578,19 @@
         <input type="text" id="editUsername" maxlength="20" dir="ltr" style="text-align:right;">
         <div class="hint">حروف إنجليزية وأرقام و _ فقط (3-20 حرفاً)</div>
       </div>
-      <div class="field">
-        <label>رمز الدولة</label>
-        <input type="text" id="editCountryCode" dir="ltr" style="text-align:right;" placeholder="+967" maxlength="5">
-        <div class="hint">يبدأ بـ + متبوعاً بـ 1-4 أرقام (مثال: +967)</div>
-      </div>
-      <div class="field">
-        <label>رقم الهاتف (بدون رمز الدولة)</label>
-        <input type="text" id="editPhone" dir="ltr" style="text-align:right;" placeholder="770712071" maxlength="15">
-      </div>
+
+      <!-- ✏️ قائمة الدول بدل الحقول النصية -->
       <div class="field">
         <label>الدولة</label>
-        <input type="text" id="editCountry" placeholder="اليمن">
+        <select id="editCountrySelect">
+          <option value="">-- اختر دولة --</option>
+        </select>
+        <div class="hint">اختر من 50 دولة — يحدد رمز الهاتف تلقائياً</div>
+      </div>
+
+      <div class="field">
+        <label>رقم الهاتف (بدون رمز الدولة)</label>
+        <input type="text" id="editPhone" dir="ltr" style="text-align:left;" placeholder="55123457" maxlength="15">
       </div>
 
       <div class="modal-actions">
@@ -595,17 +619,18 @@
         <input type="text" id="newUsername" maxlength="20" dir="ltr" style="text-align:right;" placeholder="username">
         <div class="hint">حروف إنجليزية وأرقام و _ فقط (3-20 حرفاً)</div>
       </div>
-      <div class="field">
-        <label>رمز الدولة</label>
-        <input type="text" id="newCountryCode" dir="ltr" style="text-align:right;" placeholder="+966" maxlength="5">
-      </div>
-      <div class="field">
-        <label>رقم الهاتف (بدون رمز الدولة)</label>
-        <input type="text" id="newPhone" dir="ltr" style="text-align:right;" placeholder="5XXXXXXXX" maxlength="15">
-      </div>
+
+      <!-- ✏️ قائمة الدول -->
       <div class="field">
         <label>الدولة</label>
-        <input type="text" id="newCountry" placeholder="مثال: السعودية">
+        <select id="newCountrySelect">
+          <option value="">-- اختر دولة --</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>رقم الهاتف (بدون رمز الدولة)</label>
+        <input type="text" id="newPhone" dir="ltr" style="text-align:left;" placeholder="5XXXXXXXX" maxlength="15">
       </div>
 
       <div class="modal-actions">
@@ -642,15 +667,20 @@
 
       <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px; line-height:1.8;">
         سيتم حظر الرقم نهائياً ومنع التسجيل به مرة أخرى. إذا كان الرقم مسجّلاً لحساب حالياً، سيتم حذف الحساب وكل بياناته.
+        <strong style="color:var(--amber);">لا يمكن حظر رقم المدير الرئيسي.</strong>
       </p>
 
+      <!-- ✏️ قائمة الدول -->
       <div class="field">
-        <label>رمز الدولة</label>
-        <input type="text" id="banCountryCode" dir="ltr" style="text-align:right;" placeholder="+967" maxlength="5">
+        <label>الدولة</label>
+        <select id="banCountrySelect">
+          <option value="">-- اختر دولة --</option>
+        </select>
       </div>
+
       <div class="field">
         <label>رقم الهاتف (بدون رمز الدولة)</label>
-        <input type="text" id="banPhone" dir="ltr" style="text-align:right;" placeholder="770712071" maxlength="15">
+        <input type="text" id="banPhone" dir="ltr" style="text-align:left;" placeholder="55123457" maxlength="15">
       </div>
       <div class="field">
         <label>السبب (اختياري)</label>
@@ -670,10 +700,66 @@
 
   <script>
     /* ============================================================
-       1) الثوابت
+       1) الثوابت — المدير الرئيسي (السعودية)
        ============================================================ */
-    const ADMIN_PHONE = '770712071';
-    const ADMIN_CODE  = '+967';
+    const ADMIN_PHONE = '55123457';
+    const ADMIN_CODE  = '+966';
+
+    /* ✏️ قائمة 50 دولة (نفس قائمة login-v2.html) */
+    const COUNTRIES = [
+      /* الدول العربية */
+      { flag: '🇸🇦', name: 'السعودية',      code: '+966', region: 'arab' },
+      { flag: '🇦🇪', name: 'الإمارات',      code: '+971', region: 'arab' },
+      { flag: '🇪🇬', name: 'مصر',           code: '+20',  region: 'arab' },
+      { flag: '🇯🇴', name: 'الأردن',         code: '+962', region: 'arab' },
+      { flag: '🇰🇼', name: 'الكويت',        code: '+965', region: 'arab' },
+      { flag: '🇶🇦', name: 'قطر',            code: '+974', region: 'arab' },
+      { flag: '🇧🇭', name: 'البحرين',       code: '+973', region: 'arab' },
+      { flag: '🇴🇲', name: 'عُمان',          code: '+968', region: 'arab' },
+      { flag: '🇾🇪', name: 'اليمن',          code: '+967', region: 'arab' },
+      { flag: '🇮🇶', name: 'العراق',         code: '+964', region: 'arab' },
+      { flag: '🇸🇾', name: 'سوريا',          code: '+963', region: 'arab' },
+      { flag: '🇱🇧', name: 'لبنان',          code: '+961', region: 'arab' },
+      { flag: '🇵🇸', name: 'فلسطين',         code: '+970', region: 'arab' },
+      { flag: '🇱🇾', name: 'ليبيا',           code: '+218', region: 'arab' },
+      { flag: '🇹🇳', name: 'تونس',            code: '+216', region: 'arab' },
+      { flag: '🇩🇿', name: 'الجزائر',         code: '+213', region: 'arab' },
+      { flag: '🇲🇦', name: 'المغرب',          code: '+212', region: 'arab' },
+      { flag: '🇸🇩', name: 'السودان',         code: '+249', region: 'arab' },
+      { flag: '🇲🇷', name: 'موريتانيا',       code: '+222', region: 'arab' },
+      { flag: '🇸🇴', name: 'الصومال',         code: '+252', region: 'arab' },
+      { flag: '🇩🇯', name: 'جيبوتي',          code: '+253', region: 'arab' },
+      { flag: '🇰🇲', name: 'جزر القمر',       code: '+269', region: 'arab' },
+      /* دول عالمية */
+      { flag: '🇹🇷', name: 'تركيا',           code: '+90',  region: 'other' },
+      { flag: '🇫🇷', name: 'فرنسا',            code: '+33',  region: 'other' },
+      { flag: '🇩🇪', name: 'ألمانيا',          code: '+49',  region: 'other' },
+      { flag: '🇸🇪', name: 'السويد',          code: '+46',  region: 'other' },
+      { flag: '🇬🇧', name: 'بريطانيا',         code: '+44',  region: 'other' },
+      { flag: '🇺🇸', name: 'أمريكا',           code: '+1',   region: 'other' },
+      { flag: '🇨🇦', name: 'كندا',             code: '+1',   region: 'other' },
+      { flag: '🇦🇺', name: 'أستراليا',         code: '+61',  region: 'other' },
+      { flag: '🇪🇸', name: 'إسبانيا',          code: '+34',  region: 'other' },
+      { flag: '🇮🇹', name: 'إيطاليا',          code: '+39',  region: 'other' },
+      { flag: '🇳🇱', name: 'هولندا',           code: '+31',  region: 'other' },
+      { flag: '🇧🇪', name: 'بلجيكا',           code: '+32',  region: 'other' },
+      { flag: '🇨🇭', name: 'سويسرا',           code: '+41',  region: 'other' },
+      { flag: '🇦🇹', name: 'النمسا',           code: '+43',  region: 'other' },
+      { flag: '🇳🇴', name: 'النرويج',          code: '+47',  region: 'other' },
+      { flag: '🇩🇰', name: 'الدنمارك',         code: '+45',  region: 'other' },
+      { flag: '🇫🇮', name: 'فنلندا',           code: '+358', region: 'other' },
+      { flag: '🇷🇺', name: 'روسيا',            code: '+7',   region: 'other' },
+      { flag: '🇺🇦', name: 'أوكرانيا',          code: '+380', region: 'other' },
+      { flag: '🇬🇷', name: 'اليونان',          code: '+30',  region: 'other' },
+      { flag: '🇨🇾', name: 'قبرص',             code: '+357', region: 'other' },
+      { flag: '🇲🇾', name: 'ماليزيا',          code: '+60',  region: 'other' },
+      { flag: '🇮🇩', name: 'إندونيسيا',        code: '+62',  region: 'other' },
+      { flag: '🇵🇰', name: 'باكستان',          code: '+92',  region: 'other' },
+      { flag: '🇮🇳', name: 'الهند',            code: '+91',  region: 'other' },
+      { flag: '🇧🇩', name: 'بنغلاديش',         code: '+880', region: 'other' },
+      { flag: '🇧🇷', name: 'البرازيل',         code: '+55',  region: 'other' },
+      { flag: '🇯🇵', name: 'اليابان',          code: '+81',  region: 'other' }
+    ];
 
     /* ============================================================
        2) حالة التطبيق
@@ -711,10 +797,54 @@
       return `<div class="avatar ${sizeClass}">${esc(initials || '?')}</div>`;
     }
 
+    /* ✏️ هل هذا هو المدير الرئيسي؟ يفحص flag أولاً ثم phone+code */
+    function isMainAdminUser(user) {
+      if (!user) return false;
+      if (user.isMainAdmin === true) return true;
+      return user.phone === ADMIN_PHONE && user.countryCode === ADMIN_CODE;
+    }
+
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       const icon = document.querySelector('#themeBtn i');
       if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+    }
+
+    /* ✏️ تعبئة قائمة الدول */
+    function fillCountrySelect(selectEl, selectedName) {
+      selectEl.innerHTML = '<option value="">-- اختر دولة --</option>';
+
+      const arab = COUNTRIES.filter(c => c.region === 'arab');
+      const other = COUNTRIES.filter(c => c.region === 'other');
+
+      const arabGroup = document.createElement('optgroup');
+      arabGroup.label = 'الدول العربية';
+      arab.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = `${c.flag} ${c.name} (${c.code})`;
+        arabGroup.appendChild(opt);
+      });
+      selectEl.appendChild(arabGroup);
+
+      const otherGroup = document.createElement('optgroup');
+      otherGroup.label = 'دول أخرى';
+      other.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.name;
+        opt.textContent = `${c.flag} ${c.name} (${c.code})`;
+        otherGroup.appendChild(opt);
+      });
+      selectEl.appendChild(otherGroup);
+
+      if (selectedName) {
+        const match = COUNTRIES.find(c => c.name === selectedName);
+        if (match) selectEl.value = selectedName;
+      }
+    }
+
+    function countryByName(name) {
+      return COUNTRIES.find(c => c.name === name) || null;
     }
 
     /* ============================================================
@@ -734,6 +864,11 @@
        ============================================================ */
     async function init() {
       if (!Tawasul.auth.requireAuth()) return;
+
+      /* تعبئة قوائم الدول */
+      fillCountrySelect(document.getElementById('editCountrySelect'));
+      fillCountrySelect(document.getElementById('newCountrySelect'));
+      fillCountrySelect(document.getElementById('banCountrySelect'));
 
       try {
         const me = await Tawasul.auth.me();
@@ -803,7 +938,7 @@
     }
 
     /* ============================================================
-       7) التنقل بين الأقسام
+       7) التنقل
        ============================================================ */
     document.querySelectorAll('.nav-item').forEach(link => {
       link.addEventListener('click', (e) => {
@@ -815,16 +950,12 @@
 
     function showSection(section) {
       state.section = section;
-
       document.querySelectorAll('.nav-item').forEach(l => {
         l.classList.toggle('active', l.dataset.section === section);
       });
-
       document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
-
       const target = document.getElementById('page-' + section);
       if (target) target.style.display = 'block';
-
       renderCurrentSection();
     }
 
@@ -951,8 +1082,8 @@
       }
 
       list.sort((a, b) => {
-        const aMain = a.phone === ADMIN_PHONE && a.countryCode === ADMIN_CODE;
-        const bMain = b.phone === ADMIN_PHONE && b.countryCode === ADMIN_CODE;
+        const aMain = isMainAdminUser(a);
+        const bMain = isMainAdminUser(b);
         if (aMain !== bMain) return aMain ? -1 : 1;
         if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
         return b.createdAt - a.createdAt;
@@ -972,7 +1103,7 @@
       usersBody.innerHTML = list.map(u => {
         const targetUid = uid(u);
         const isSelf = targetUid === myUid;
-        const isMainAdmin = u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE;
+        const isMainAdmin = isMainAdminUser(u);
 
         return `
           <tr>
@@ -1020,7 +1151,9 @@
                   : `<button class="action-btn promote" data-action="promote" data-uid="${esc(targetUid)}" title="ترقية إلى مدير">
                        <i class="fas fa-user-shield"></i>
                      </button>`}
-                <button class="action-btn delete" data-action="ban" data-uid="${esc(targetUid)}" title="حظر الرقم">
+                <button class="action-btn delete" data-action="ban" data-uid="${esc(targetUid)}"
+                  title="${isMainAdmin ? 'لا يمكن حظر المدير الرئيسي' : (isSelf ? 'لا يمكن حظر نفسك' : 'حظر الرقم')}"
+                  ${(isMainAdmin || isSelf) ? 'disabled' : ''}>
                   <i class="fas fa-ban"></i>
                 </button>
                 <button class="action-btn delete" data-action="delete" data-uid="${esc(targetUid)}"
@@ -1057,9 +1190,10 @@
       document.getElementById('editUid').value = targetUid;
       document.getElementById('editName').value = user.name;
       document.getElementById('editUsername').value = user.username;
-      document.getElementById('editCountryCode').value = user.countryCode || '';
       document.getElementById('editPhone').value = user.phone || '';
-      document.getElementById('editCountry').value = user.country || '';
+
+      /* ✏️ تحديد الدولة في القائمة */
+      fillCountrySelect(document.getElementById('editCountrySelect'), user.country || '');
 
       showModal('editUserModal');
     }
@@ -1068,25 +1202,21 @@
       const targetUid = document.getElementById('editUid').value;
       const newName = document.getElementById('editName').value.trim();
       const newUsername = document.getElementById('editUsername').value.trim().toLowerCase();
-      const newCountryCode = document.getElementById('editCountryCode').value.trim();
+      const countryName = document.getElementById('editCountrySelect').value;
       const newPhone = document.getElementById('editPhone').value.trim();
-      const newCountry = document.getElementById('editCountry').value.trim();
 
       if (newName.length < 2) {
-        Tawasul.ui.toast('الاسم قصير جداً', 'error');
-        return;
+        Tawasul.ui.toast('الاسم قصير جداً', 'error'); return;
       }
       if (!/^[a-zA-Z0-9_]{3,20}$/.test(newUsername)) {
-        Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error');
-        return;
+        Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error'); return;
       }
-      if (!/^\+\d{1,4}$/.test(newCountryCode)) {
-        Tawasul.ui.toast('رمز الدولة يجب أن يبدأ بـ + (مثال: +967)', 'error');
-        return;
+      const matchedCountry = countryByName(countryName);
+      if (!matchedCountry) {
+        Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return;
       }
       if (!/^\d{7,15}$/.test(newPhone)) {
-        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error');
-        return;
+        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error'); return;
       }
 
       const btn = document.getElementById('saveEditBtn');
@@ -1098,9 +1228,10 @@
         const res = await Tawasul.put(`/api/admin/users/${encodeURIComponent(targetUid)}`, {
           name: newName,
           username: newUsername,
-          countryCode: newCountryCode,
+          countryCode: matchedCountry.code,
           phone: newPhone,
-          country: newCountry
+          country: matchedCountry.name,
+          countryFlag: matchedCountry.flag
         });
 
         const idx = state.users.findIndex(u => uid(u) === targetUid);
@@ -1156,21 +1287,33 @@
       }
     }
 
-    /* ---------- حظر رقم ---------- */
+    /* ---------- حظر رقم (من صف المستخدم) ---------- */
     function openBanModalForUser(targetUid) {
       const user = state.users.find(u => uid(u) === targetUid);
       if (!user) return;
 
+      if (isMainAdminUser(user)) {
+        Tawasul.ui.toast('لا يمكن حظر المدير الرئيسي', 'error');
+        return;
+      }
+
+      const myUid = uid(state.me);
+      if (targetUid === myUid) {
+        Tawasul.ui.toast('لا يمكنك حظر نفسك', 'error');
+        return;
+      }
+
       document.getElementById('banTargetUid').value = targetUid;
-      document.getElementById('banCountryCode').value = user.countryCode || '';
+      fillCountrySelect(document.getElementById('banCountrySelect'), user.country || '');
       document.getElementById('banPhone').value = user.phone || '';
       document.getElementById('banReason').value = '';
       showModal('banModal');
     }
 
+    /* ---------- حظر رقم (يدوي) ---------- */
     document.getElementById('banNumberBtn').addEventListener('click', () => {
       document.getElementById('banTargetUid').value = '';
-      document.getElementById('banCountryCode').value = '';
+      fillCountrySelect(document.getElementById('banCountrySelect'));
       document.getElementById('banPhone').value = '';
       document.getElementById('banReason').value = '';
       showModal('banModal');
@@ -1178,16 +1321,25 @@
 
     document.getElementById('saveBanBtn').addEventListener('click', async () => {
       const targetUid = document.getElementById('banTargetUid').value.trim();
-      const cc = document.getElementById('banCountryCode').value.trim();
+      const countryName = document.getElementById('banCountrySelect').value;
       const phone = document.getElementById('banPhone').value.trim();
       const reason = document.getElementById('banReason').value.trim();
 
-      if (!/^\+\d{1,4}$/.test(cc)) {
-        Tawasul.ui.toast('رمز الدولة يجب أن يبدأ بـ + (مثال: +967)', 'error');
-        return;
+      const matchedCountry = countryByName(countryName);
+      if (!matchedCountry) {
+        Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return;
       }
       if (!/^\d{7,15}$/.test(phone)) {
-        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error');
+        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً', 'error'); return;
+      }
+
+      /* ✏️ منع حظر المدير الرئيسي */
+      if (matchedCountry.code === ADMIN_CODE && phone === ADMIN_PHONE) {
+        Tawasul.ui.toast('لا يمكن حظر المدير الرئيسي', 'error');
+        return;
+      }
+      if (matchedCountry.code === state.me.countryCode && phone === state.me.phone) {
+        Tawasul.ui.toast('لا يمكنك حظر نفسك', 'error');
         return;
       }
 
@@ -1197,20 +1349,13 @@
       btn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الحظر...';
 
       try {
-        const payload = { countryCode: cc, phone, reason };
+        const payload = { countryCode: matchedCountry.code, phone, reason };
         if (targetUid) payload.targetUid = targetUid;
 
         await Tawasul.post('/api/admin/ban', payload);
         closeModal('banModal');
 
-        const bannedUid = `${cc}:${phone}`;
-        if (bannedUid === uid(state.me)) {
-          Tawasul.ui.toast('تم حظر رقمك — سيتم تسجيل خروجك', 'info', 2500);
-          setTimeout(() => { Tawasul.auth.logout(); window.location.href = 'login-v2.html'; }, 1200);
-          return;
-        }
-
-        state.users = state.users.filter(u => !(u.countryCode === cc && u.phone === phone));
+        state.users = state.users.filter(u => !(u.countryCode === matchedCountry.code && u.phone === phone));
         renderAll();
         Tawasul.ui.toast('تم حظر الرقم', 'success');
 
@@ -1227,7 +1372,7 @@
       const user = state.users.find(u => uid(u) === targetUid);
       if (!user) return;
 
-      if (user.phone === ADMIN_PHONE && user.countryCode === ADMIN_CODE) {
+      if (isMainAdminUser(user)) {
         Tawasul.ui.toast('لا يمكن حذف مدير المنصة الرئيسي', 'error');
         return;
       }
@@ -1254,34 +1399,29 @@
     document.getElementById('addUserBtn').addEventListener('click', () => {
       document.getElementById('newName').value = '';
       document.getElementById('newUsername').value = '';
-      document.getElementById('newCountryCode').value = '';
+      fillCountrySelect(document.getElementById('newCountrySelect'));
       document.getElementById('newPhone').value = '';
-      document.getElementById('newCountry').value = '';
       showModal('addUserModal');
     });
 
     document.getElementById('saveNewUserBtn').addEventListener('click', async () => {
       const name = document.getElementById('newName').value.trim();
       const username = document.getElementById('newUsername').value.trim().toLowerCase();
-      const countryCode = document.getElementById('newCountryCode').value.trim();
+      const countryName = document.getElementById('newCountrySelect').value;
       const phone = document.getElementById('newPhone').value.trim();
-      const country = document.getElementById('newCountry').value.trim();
 
       if (name.length < 2) {
-        Tawasul.ui.toast('الاسم قصير جداً', 'error');
-        return;
+        Tawasul.ui.toast('الاسم قصير جداً', 'error'); return;
       }
       if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-        Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error');
-        return;
+        Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error'); return;
       }
-      if (!/^\+\d{1,4}$/.test(countryCode)) {
-        Tawasul.ui.toast('رمز الدولة يجب أن يبدأ بـ + (مثال: +966)', 'error');
-        return;
+      const matchedCountry = countryByName(countryName);
+      if (!matchedCountry) {
+        Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return;
       }
       if (!/^\d{7,15}$/.test(phone)) {
-        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error');
-        return;
+        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error'); return;
       }
 
       const btn = document.getElementById('saveNewUserBtn');
@@ -1291,10 +1431,10 @@
 
       try {
         const newUserData = await Tawasul.post('/api/admin/users', {
-          countryCode,
+          countryCode: matchedCountry.code,
           phone,
-          country: country || 'غير محدد',
-          countryFlag: '🌍',
+          country: matchedCountry.name,
+          countryFlag: matchedCountry.flag,
           name,
           username
         });
