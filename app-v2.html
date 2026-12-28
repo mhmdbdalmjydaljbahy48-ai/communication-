@@ -323,11 +323,31 @@
     .msg-row.in  { align-self: flex-start; }
 
     .msg-bubble {
-      padding: 9px 14px; border-radius: 16px;
+      position: relative;
+      padding: 9px 14px 9px 30px;
+      border-radius: 16px;
       font-size: 14px; line-height: 1.7;
       word-wrap: break-word; word-break: break-word;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); min-width: 60px;
     }
+
+    /* ✏️ زر خيارات الرسالة (حذف) */
+    .msg-del-btn {
+      position: absolute; top: 4px; left: 4px;
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; color: inherit;
+      background: rgba(0, 0, 0, 0.18);
+      border: none; cursor: pointer;
+      opacity: 0.35; transition: opacity 0.2s, background 0.2s;
+      z-index: 2;
+    }
+    .msg-bubble:hover .msg-del-btn { opacity: 0.9; }
+    .msg-del-btn:hover { background: rgba(0, 0, 0, 0.35); }
+    @media (pointer: coarse) {
+      .msg-del-btn { opacity: 0.7; }
+    }
+
     .msg-row.out .msg-bubble {
       background: var(--bubble-out);
       color: var(--bubble-out-text);
@@ -973,6 +993,33 @@
     </div>
   </div>
 
+  <!-- ✏️ نافذة حذف الرسالة -->
+  <div class="modal" id="deleteMsgModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-trash"></i> حذف الرسالة</h3>
+        <button class="modal-close" data-close="deleteMsgModal"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px; line-height:1.8;">
+        اختر طريقة الحذف:
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-ghost btn-block" id="delMsgForMeBtn">
+          <i class="fas fa-user"></i> حذف لدي فقط
+        </button>
+        <button class="btn btn-danger btn-block" id="delMsgForBothBtn">
+          <i class="fas fa-users"></i> حذف لدى الطرفين
+        </button>
+      </div>
+
+      <button class="btn btn-ghost btn-block" data-close="deleteMsgModal" style="margin-top:8px;">
+        إلغاء
+      </button>
+    </div>
+  </div>
+
   <!-- نافذة الكاميرا -->
   <div class="modal camera-modal" id="cameraModal">
     <div class="modal-content">
@@ -1137,7 +1184,8 @@
       statusViewIndex: 0,
       statusTimer: null,
       callTimer: null,
-      callStartTime: null
+      callStartTime: null,
+      deleteMsgTarget: null   /* ✏️ جديد */
     };
 
     /* ============================================================
@@ -1269,6 +1317,17 @@
 
       Tawasul.on('message:error', ({ error }) => {
         Tawasul.ui.toast(error || 'فشل إرسال الرسالة', 'error');
+      });
+
+      /* ✏️ جديد: حذف رسالة (لدي أو لدى الطرفين) */
+      Tawasul.on('message:deleted', ({ messageId, scope, otherUid }) => {
+        if (state.currentChat && state.currentChat.uid === otherUid) {
+          state.currentChatMessages = state.currentChatMessages.filter(
+            m => String(m.id) !== String(messageId)
+          );
+          renderMessages();
+        }
+        loadFriends();
       });
 
       Tawasul.on('typing:start', ({ from }) => {
@@ -1528,7 +1587,6 @@
         else if (status === 'pending-out') statusTag = '<span style="color:var(--blue); font-size:11px; font-weight:700;">مُرسل</span>';
         else if (status === 'pending-in') statusTag = '<span style="color:var(--amber); font-size:11px; font-weight:700;">طلب وارد</span>';
 
-        /* ✏️ التعديل: إذا كان صديقاً → فتح المحادثة مباشرة، وإلا → فتح الملف الشخصي */
         const clickAttr = status === 'friends'
           ? `data-open-uid="${esc(uUid)}"`
           : `data-profile-uid="${esc(uUid)}"`;
@@ -1580,7 +1638,6 @@
             else if (status === 'pending-out') statusTag = '<span style="color:var(--blue); font-size:11px; font-weight:700;">مُرسل</span>';
             else if (status === 'pending-in') statusTag = '<span style="color:var(--amber); font-size:11px; font-weight:700;">طلب وارد</span>';
 
-            /* ✏️ التعديل: إذا كان صديقاً → فتح المحادثة مباشرة، وإلا → فتح الملف الشخصي */
             const clickAttr = status === 'friends'
               ? `data-open-uid="${esc(uUid)}"`
               : `data-profile-uid="${esc(uUid)}"`;
@@ -1975,6 +2032,45 @@
     });
 
     /* ============================================================
+       13.5) ✏️ حذف الرسائل
+       ============================================================ */
+    function openDeleteMsgModal(messageId) {
+      if (!state.currentChat) return;
+      state.deleteMsgTarget = { messageId, otherUid: state.currentChat.uid };
+      showModal('deleteMsgModal');
+    }
+
+    async function deleteMessage(scope) {
+      const t = state.deleteMsgTarget;
+      if (!t) return;
+
+      try {
+        await Tawasul.del(
+          `/api/messages/${encodeURIComponent(t.otherUid)}/${encodeURIComponent(t.messageId)}?scope=${scope}`
+        );
+
+        state.currentChatMessages = state.currentChatMessages.filter(
+          m => String(m.id) !== String(t.messageId)
+        );
+        renderMessages();
+        loadFriends();
+
+        closeModal('deleteMsgModal');
+        Tawasul.ui.toast(
+          scope === 'both' ? 'تم حذف الرسالة لدى الطرفين' : 'تم حذف الرسالة لديك',
+          'success'
+        );
+      } catch (err) {
+        Tawasul.ui.toast(err.message || 'فشل حذف الرسالة', 'error');
+      } finally {
+        state.deleteMsgTarget = null;
+      }
+    }
+
+    document.getElementById('delMsgForMeBtn').addEventListener('click', () => deleteMessage('me'));
+    document.getElementById('delMsgForBothBtn').addEventListener('click', () => deleteMessage('both'));
+
+    /* ============================================================
        14) فتح محادثة
        ============================================================ */
     async function openChat(partnerUid) {
@@ -2063,10 +2159,13 @@
         const isOut = m.from === myUid;
         const sender = isOut ? state.me : state.currentChat.user;
         return `
-          <div class="msg-row ${isOut ? 'out' : 'in'}">
+          <div class="msg-row ${isOut ? 'out' : 'in'}" data-msg-id="${esc(m.id)}">
             ${!isOut ? avatarHTML(sender, 'avatar-sm') : ''}
             <div>
               <div class="msg-bubble">
+                <button class="msg-del-btn" data-del-msg="${esc(m.id)}" title="خيارات الرسالة" aria-label="خيارات">
+                  <i class="fas fa-ellipsis-vertical"></i>
+                </button>
                 ${renderBubbleContent(m)}
                 <div class="msg-time">${Tawasul.ui.formatTime(m.timestamp)}</div>
               </div>
@@ -2076,6 +2175,14 @@
 
       requestAnimationFrame(() => { messagesArea.scrollTop = messagesArea.scrollHeight; });
     }
+
+    /* ✏️ فتح نافذة الحذف عند الضغط على زر الخيارات */
+    messagesArea.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del-msg]');
+      if (!btn) return;
+      e.stopPropagation();
+      openDeleteMsgModal(btn.dataset.delMsg);
+    });
 
     function renderBubbleContent(m) {
       if (m.type === 'text') return esc(m.text || '').replace(/\n/g, '<br>');
