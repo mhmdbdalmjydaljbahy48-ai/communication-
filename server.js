@@ -1,5 +1,6 @@
 /* ============================================================
    تواصل — الخادم (Server) — مع نظام الصداقات والبلاغات
+   ✏️ يدعم جميع امتدادات الملفات (بما فيها ملفات مشاريع البرمجة)
    ============================================================ */
 const express      = require('express');
 const http         = require('http');
@@ -25,6 +26,11 @@ const OLD_ADMIN_PHONE = '770712071';
 const OLD_ADMIN_CODE  = '+967';
 
 const REPORTS_THRESHOLD = 50;
+
+// ✏️ حدود حجم الملفات (تم رفعها لدعم ملفات المشاريع الكبيرة)
+const MAX_UPLOAD_SIZE = 100 * 1024 * 1024;   // 100 ميغا
+const MAX_JSON_SIZE   = '50mb';              // 50 ميغا
+const MAX_SOCKET_SIZE = 50 * 1024 * 1024;    // 50 ميغا
 
 const DATA_DIR   = path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
@@ -88,7 +94,7 @@ function userSummary(u) {
     country: u.country, countryFlag: u.countryFlag,
     countryCode: u.countryCode, phone: u.phone,
     isAdmin: u.isAdmin,
-    isMainAdmin: isMainAdmin(u),   // ✏️ جديد
+    isMainAdmin: isMainAdmin(u),
     createdAt: u.createdAt
   };
 }
@@ -265,6 +271,9 @@ function loadDB() {
 loadDB();
 
 // ==================== 7) Multer ====================
+// ✏️ يدعم جميع الامتدادات بدون استثناء (صور، فيديو، صوت، مستندات، أرشيفات،
+//    ملفات أكواد برمجية مثل .js .py .java .cpp .html .css .json .xml .php
+//    .rb .go .rs .ts .sql .sh .bat .exe ... وأي امتداد آخر)
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, UPLOAD_DIR),
@@ -273,12 +282,8 @@ const upload = multer({
       cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`);
     }
   }),
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const allowed = /\.(jpg|jpeg|png|gif|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac|opus|pdf|doc|docx|xls|xlsx|txt|zip|rar)$/i;
-    if (!allowed.test(path.extname(file.originalname))) return cb(new Error('امتداد الملف غير مدعوم'));
-    cb(null, true);
-  }
+  limits: { fileSize: MAX_UPLOAD_SIZE },
+  fileFilter: (req, file, cb) => cb(null, true)   // ✏️ يسمح بكل الامتدادات
 });
 
 // ==================== 8) Express + Socket.IO ====================
@@ -286,13 +291,20 @@ const app = express();
 const server = http.createServer(app);
 io = new Server(server, {
   cors: { origin: '*', methods: ['GET', 'POST'] },
-  maxHttpBufferSize: 15 * 1024 * 1024
+  maxHttpBufferSize: MAX_SOCKET_SIZE
 });
 
 app.use(cors());
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
-app.use('/uploads', express.static(UPLOAD_DIR));
+app.use(express.json({ limit: MAX_JSON_SIZE }));
+app.use(express.urlencoded({ extended: true, limit: MAX_JSON_SIZE }));
+
+// ✏️ أمان: إجبار التحميل بدل العرض لملفات /uploads
+//    (يمنع تنفيذ HTML/JS مرفوع داخل المتصفح = حماية من XSS)
+app.use('/uploads', (req, res, next) => {
+  res.setHeader('Content-Disposition', 'attachment');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+}, express.static(UPLOAD_DIR));
 
 const STATIC_BLOCKLIST = ['/data', '/server.js', '/package.json', '/package-lock.json', '/.env', '/.git'];
 app.use((req, res, next) => {
@@ -620,7 +632,7 @@ app.post('/api/messages/:otherUid', authMiddleware, (req, res) => {
   res.json({ message: msg });
 });
 
-/* ✏️ جديد: حذف رسالة (لدي / لدى الطرفين) */
+/* ✏️ حذف رسالة (لدي / لدى الطرفين) */
 app.delete('/api/messages/:otherUid/:messageId', authMiddleware, (req, res) => {
   const otherUid = req.params.otherUid;
   const messageId = req.params.messageId;
@@ -1069,6 +1081,7 @@ server.listen(PORT, () => {
 ║   📡  Socket.IO: ready                                   ║
 ║   👥  المستخدمون: ${db.users.length}                          ║
 ║   👑  المدير: ${ADMIN_CODE} ${ADMIN_PHONE}                          ║
+║   📎  الحد الأقصى للملف: ${(MAX_UPLOAD_SIZE / 1024 / 1024)}MB                    ║
 ║   🔐  ADMIN_PASSWORD: ${isProd ? '********' : ADMIN_PASSWORD}
 ╚══════════════════════════════════════════════════════════╝
   `);
