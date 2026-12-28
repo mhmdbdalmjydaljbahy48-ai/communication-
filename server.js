@@ -15,8 +15,15 @@ const crypto       = require('crypto');
 const PORT           = process.env.PORT || 3000;
 const JWT_SECRET     = process.env.JWT_SECRET || 'tawasul-secret-change-me-in-production';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '770mm712071';
-const ADMIN_PHONE    = '770712071';
-const ADMIN_CODE     = '+967';
+
+// ✏️ المدير الرئيسي الآن: السعودية
+const ADMIN_PHONE    = '55123457';
+const ADMIN_CODE     = '+966';
+
+// ✏️ بيانات المدير القديم (للترحيل التلقائي إن وُجد)
+const OLD_ADMIN_PHONE = '770712071';
+const OLD_ADMIN_CODE  = '+967';
+
 const REPORTS_THRESHOLD = 50;
 
 const DATA_DIR   = path.join(__dirname, 'data');
@@ -39,41 +46,10 @@ const db = {
   requests: [], reports: [], bannedPhones: []
 };
 
-function loadDB() {
-  Object.entries(DB_FILES).forEach(([key, file]) => {
-    try { if (fs.existsSync(file)) db[key] = JSON.parse(fs.readFileSync(file, 'utf8')); }
-    catch (err) { console.error(`⚠️ خطأ في قراءة ${file}:`, err.message); }
-  });
-
-  // ✏️ لا نُعيد بذر المدير الرئيسي إذا كان رقمه محظوراً
-  const adminBanned = db.bannedPhones.some(
-    b => b.countryCode === ADMIN_CODE && b.phone === ADMIN_PHONE
-  );
-
-  if (!adminBanned && !db.users.find(u => u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE)) {
-    db.users.push({
-      phone: ADMIN_PHONE, countryCode: ADMIN_CODE,
-      country: 'اليمن', countryFlag: '🇾🇪',
-      name: 'المدير', username: 'admin',
-      isAdmin: true, createdAt: Date.now()
-    });
-    saveDB();
-    console.log('✅ تم بذر حساب المدير الرئيسي');
-  }
-}
-
-function saveDB() {
-  Object.entries(DB_FILES).forEach(([key, file]) => {
-    try { fs.writeFileSync(file, JSON.stringify(db[key], null, 2), 'utf8'); }
-    catch (err) { console.error(`⚠️ خطأ في حفظ ${file}:`, err.message); }
-  });
-}
-
-loadDB();
-
 // ==================== 5) الحالة الحية ====================
 const onlineUsers = new Map();
 const socketInfo  = new Map();
+let io = null;   // يُعيَّن لاحقاً بعد تهيئة Socket.IO
 
 // ==================== 6) أدوات ====================
 function uid(user) { return `${user.countryCode}:${user.phone}`; }
@@ -81,7 +57,12 @@ function convKey(u1, u2) { return [u1, u2].sort().join('__'); }
 function getUserByUid(u) { return db.users.find(x => uid(x) === u); }
 function getUserByPhone(cc, p) { return db.users.find(u => u.countryCode === cc && u.phone === p); }
 
-function isMainAdmin(user) { return user && user.phone === ADMIN_PHONE && user.countryCode === ADMIN_CODE; }
+/* ✏️ يعتمد flag isMainAdmin أولاً (يصمد أمام تغيير الرقم) */
+function isMainAdmin(user) {
+  if (!user) return false;
+  if (user.isMainAdmin === true) return true;
+  return user.phone === ADMIN_PHONE && user.countryCode === ADMIN_CODE;
+}
 
 function isBanned(countryCode, phone) {
   return db.bannedPhones.some(b => b.countryCode === countryCode && b.phone === phone);
@@ -106,11 +87,14 @@ function userSummary(u) {
     uid: uid(u), name: u.name, username: u.username, avatar: u.avatar,
     country: u.country, countryFlag: u.countryFlag,
     countryCode: u.countryCode, phone: u.phone,
-    isAdmin: u.isAdmin, createdAt: u.createdAt
+    isAdmin: u.isAdmin,
+    isMainAdmin: isMainAdmin(u),   // ✏️ جديد
+    createdAt: u.createdAt
   };
 }
 
 function emitToUser(userUid, event, payload) {
+  if (!io) return;
   const socks = onlineUsers.get(userUid);
   if (socks) socks.forEach(sid => io.to(sid).emit(event, payload));
 }
@@ -124,7 +108,7 @@ function subnet(ip) {
   return clean;
 }
 
-/* ✏️ جديدة: نقل كل البيانات من uid قديم إلى uid جديد */
+/* ✏️ نقل كل البيانات من uid قديم إلى uid جديد (عند تغيير الرقم/الدولة) */
 function migrateUid(oldUid, newUid) {
   if (!oldUid || !newUid || oldUid === newUid) return;
 
@@ -143,17 +127,21 @@ function migrateUid(oldUid, newUid) {
     if (r.target   === oldUid) r.target   = newUid;
   });
 
-  // الرسائل: نعيد بناء المفاتيح + نعدّل from
+  // الرسائل: إعادة بناء المفاتيح + تعديل from + deletedFor
   const newMessages = {};
   Object.entries(db.messages).forEach(([key, msgs]) => {
     const parts = key.split('__').map(p => p === oldUid ? newUid : p).sort();
     const newKey = parts.join('__');
     if (!newMessages[newKey]) newMessages[newKey] = [];
     msgs.forEach(m => {
-      newMessages[newKey].push(m.from === oldUid ? { ...m, from: newUid } : m);
+      const copy = { ...m };
+      if (copy.from === oldUid) copy.from = newUid;
+      if (Array.isArray(copy.deletedFor)) {
+        copy.deletedFor = copy.deletedFor.map(x => x === oldUid ? newUid : x);
+      }
+      newMessages[newKey].push(copy);
     });
   });
-  // دمج وتنقية التكرار
   Object.keys(newMessages).forEach(k => {
     newMessages[k].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
     const seen = new Set();
@@ -178,8 +166,8 @@ function migrateUid(oldUid, newUid) {
   // socketInfo (مفتاحه socket.id)
   socketInfo.forEach(info => { if (info.uid === oldUid) info.uid = newUid; });
 
-  // حدّث socket.uid في كل الجلسات النشطة
-  if (typeof io !== 'undefined' && io.sockets && io.sockets.sockets) {
+  // حدّث socket.uid في كل الجلسات النشطة (فقط إذا كان io جاهزاً)
+  if (io && io.sockets && io.sockets.sockets) {
     io.sockets.sockets.forEach(sock => {
       if (sock.uid === oldUid) sock.uid = newUid;
     });
@@ -187,6 +175,94 @@ function migrateUid(oldUid, newUid) {
 
   saveDB();
 }
+
+// ==================== حفظ/تحميل قاعدة البيانات ====================
+function saveDB() {
+  Object.entries(DB_FILES).forEach(([key, file]) => {
+    try { fs.writeFileSync(file, JSON.stringify(db[key], null, 2), 'utf8'); }
+    catch (err) { console.error(`⚠️ خطأ في حفظ ${file}:`, err.message); }
+  });
+}
+
+/* ✏️ ترحيل المدير القديم إلى السعودي (يعمل مرة واحدة عند التشغيل) */
+function migrateAdmin() {
+  if (OLD_ADMIN_PHONE === ADMIN_PHONE && OLD_ADMIN_CODE === ADMIN_CODE) return;
+
+  const oldUid = `${OLD_ADMIN_CODE}:${OLD_ADMIN_PHONE}`;
+  const newUid = `${ADMIN_CODE}:${ADMIN_PHONE}`;
+  if (oldUid === newUid) return;
+
+  const oldAdmin = db.users.find(u => u.phone === OLD_ADMIN_PHONE && u.countryCode === OLD_ADMIN_CODE);
+  const newAdmin = db.users.find(u => u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE);
+
+  if (oldAdmin && !newAdmin) {
+    // ترحيل مباشر: نعدّل بيانات المدير القديم إلى السعودي
+    oldAdmin.countryCode = ADMIN_CODE;
+    oldAdmin.phone = ADMIN_PHONE;
+    oldAdmin.country = 'السعودية';
+    oldAdmin.countryFlag = '🇸🇦';
+    oldAdmin.isAdmin = true;
+    oldAdmin.isMainAdmin = true;
+    migrateUid(oldUid, newUid);
+    saveDB();
+    console.log(`✅ تم ترحيل المدير الرئيسي: ${oldUid} → ${newUid}`);
+  } else if (oldAdmin && newAdmin) {
+    // نادر: وجود الاثنين — ندمج البيانات ونحذف القديم
+    newAdmin.isAdmin = true;
+    newAdmin.isMainAdmin = true;
+    migrateUid(oldUid, newUid);
+    db.users = db.users.filter(u => !(u.phone === OLD_ADMIN_PHONE && u.countryCode === OLD_ADMIN_CODE));
+    saveDB();
+    console.log(`✅ تم دمج حسابي المدير القديم والجديد في ${newUid}`);
+  }
+}
+
+function loadDB() {
+  Object.entries(DB_FILES).forEach(([key, file]) => {
+    try { if (fs.existsSync(file)) db[key] = JSON.parse(fs.readFileSync(file, 'utf8')); }
+    catch (err) { console.error(`⚠️ خطأ في قراءة ${file}:`, err.message); }
+  });
+
+  // ✏️ إزالة أي حظر عن المدير الرئيسي (حماية إضافية)
+  const beforeBan = db.bannedPhones.length;
+  db.bannedPhones = db.bannedPhones.filter(
+    b => !(b.countryCode === ADMIN_CODE && b.phone === ADMIN_PHONE)
+  );
+  if (db.bannedPhones.length !== beforeBan) {
+    saveDB();
+    console.log('✅ تم إزالة الحظر عن المدير الرئيسي');
+  }
+
+  // ✏️ ترحيل المدير القديم (إن وُجد)
+  migrateAdmin();
+
+  // ✏️ التأكد من وجود المدير الرئيسي (بذر أول مرة)
+  const adminExists = db.users.some(
+    u => u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE
+  );
+  if (!adminExists) {
+    db.users.push({
+      phone: ADMIN_PHONE, countryCode: ADMIN_CODE,
+      country: 'السعودية', countryFlag: '🇸🇦',
+      name: 'المدير', username: 'admin',
+      isAdmin: true, isMainAdmin: true,
+      createdAt: Date.now()
+    });
+    saveDB();
+    console.log(`✅ تم بذر حساب المدير الرئيسي (${ADMIN_CODE} ${ADMIN_PHONE})`);
+  } else {
+    // تأكد أن العلم isMainAdmin مضبوط
+    const admin = db.users.find(u => u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE);
+    if (admin && admin.isMainAdmin !== true) {
+      admin.isMainAdmin = true;
+      admin.isAdmin = true;
+      saveDB();
+      console.log('✅ تم ضبط isMainAdmin للمدير الرئيسي');
+    }
+  }
+}
+
+loadDB();
 
 // ==================== 7) Multer ====================
 const upload = multer({
@@ -208,7 +284,7 @@ const upload = multer({
 // ==================== 8) Express + Socket.IO ====================
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, {
+io = new Server(server, {
   cors: { origin: '*', methods: ['GET', 'POST'] },
   maxHttpBufferSize: 15 * 1024 * 1024
 });
@@ -290,10 +366,12 @@ app.post('/api/auth/register', (req, res) => {
   if (getUserByPhone(countryCode, phone)) return res.status(409).json({ error: 'هذا الرقم مسجّل من قبل' });
   if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return res.status(409).json({ error: 'اسم المستخدم محجوز' });
 
+  const isMain = phone === ADMIN_PHONE && countryCode === ADMIN_CODE;
   const newUser = {
     phone, countryCode, country: country || 'غير محدد', countryFlag: countryFlag || '🌍',
     name: name.trim(), username: username.toLowerCase(),
-    isAdmin: phone === ADMIN_PHONE && countryCode === ADMIN_CODE,
+    isAdmin: isMain,
+    isMainAdmin: isMain,
     createdAt: Date.now()
   };
   db.users.push(newUser); saveDB();
@@ -432,12 +510,14 @@ app.get('/api/friends', authMiddleware, (req, res) => {
       const u = getUserByUid(otherUid);
       if (!u) return null;
       const key = convKey(req.uid, otherUid);
-      const msgs = db.messages[key] || [];
+      const allMsgs = db.messages[key] || [];
+      // ✏️ نستثني الرسائل المحذوفة "لدي"
+      const visibleMsgs = allMsgs.filter(m => !(m.deletedFor || []).includes(req.uid));
       return {
         otherUid,
         otherUser: userSummary(u),
-        lastMessage: msgs[msgs.length - 1] || null,
-        count: msgs.length,
+        lastMessage: visibleMsgs[visibleMsgs.length - 1] || null,
+        count: visibleMsgs.length,
         since: r.acceptedAt || r.createdAt
       };
     })
@@ -463,7 +543,6 @@ app.delete('/api/friends/:uid', authMiddleware, (req, res) => {
 });
 
 // ---------- Reports ----------
-/* ✏️ معدّلة: أُزيلت حماية المدير الرئيسي من البلاغات */
 app.post('/api/reports', authMiddleware, (req, res) => {
   const { targetUid, reason } = req.body || {};
   if (!targetUid) return res.status(400).json({ error: 'targetUid مطلوب' });
@@ -471,6 +550,11 @@ app.post('/api/reports', authMiddleware, (req, res) => {
 
   const target = getUserByUid(targetUid);
   if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
+
+  // ✏️ منع الإبلاغ عن المدير الرئيسي
+  if (isMainAdmin(target)) {
+    return res.status(403).json({ error: 'لا يمكن الإبلاغ عن المدير الرئيسي' });
+  }
 
   const already = db.reports.some(r => r.reporter === req.uid && r.target === targetUid);
   if (already) return res.status(409).json({ error: 'لقد أبلغت عن هذا المستخدم بالفعل' });
@@ -511,9 +595,11 @@ app.post('/api/reports', authMiddleware, (req, res) => {
 });
 
 // ---------- Messages ----------
+/* ✏️ يستثني الرسائل المحذوفة "لدي" */
 app.get('/api/messages/:otherUid', authMiddleware, (req, res) => {
   const key = convKey(req.uid, req.params.otherUid);
-  res.json({ messages: db.messages[key] || [] });
+  const msgs = (db.messages[key] || []).filter(m => !(m.deletedFor || []).includes(req.uid));
+  res.json({ messages: msgs });
 });
 
 app.post('/api/messages/:otherUid', authMiddleware, (req, res) => {
@@ -534,6 +620,35 @@ app.post('/api/messages/:otherUid', authMiddleware, (req, res) => {
   res.json({ message: msg });
 });
 
+/* ✏️ جديد: حذف رسالة (لدي / لدى الطرفين) */
+app.delete('/api/messages/:otherUid/:messageId', authMiddleware, (req, res) => {
+  const otherUid = req.params.otherUid;
+  const messageId = req.params.messageId;
+  const scope = String(req.query.scope || 'me');
+
+  const key = convKey(req.uid, otherUid);
+  const msgs = db.messages[key];
+  if (!msgs) return res.status(404).json({ error: 'المحادثة غير موجودة' });
+
+  const idx = msgs.findIndex(m => String(m.id) === String(messageId));
+  if (idx < 0) return res.status(404).json({ error: 'الرسالة غير موجودة' });
+
+  if (scope === 'both') {
+    msgs.splice(idx, 1);
+    saveDB();
+    emitToUser(req.uid, 'message:deleted', { messageId, scope: 'both', otherUid });
+    emitToUser(otherUid, 'message:deleted', { messageId, scope: 'both', otherUid: req.uid });
+  } else {
+    const m = msgs[idx];
+    if (!Array.isArray(m.deletedFor)) m.deletedFor = [];
+    if (!m.deletedFor.includes(req.uid)) m.deletedFor.push(req.uid);
+    saveDB();
+    emitToUser(req.uid, 'message:deleted', { messageId, scope: 'me', otherUid });
+  }
+
+  res.json({ ok: true, scope });
+});
+
 app.get('/api/conversations', authMiddleware, (req, res) => {
   const convs = [];
   Object.entries(db.messages).forEach(([key, msgs]) => {
@@ -543,9 +658,11 @@ app.get('/api/conversations', authMiddleware, (req, res) => {
     const otherUid = parts.find(p => p !== req.uid);
     const otherUser = getUserByUid(otherUid);
     if (!otherUser) return;
+    const visible = msgs.filter(m => !(m.deletedFor || []).includes(req.uid));
+    if (visible.length === 0) return;
     convs.push({
       otherUid, otherUser: userSummary(otherUser),
-      lastMessage: msgs[msgs.length - 1], count: msgs.length
+      lastMessage: visible[visible.length - 1], count: visible.length
     });
   });
   convs.sort((a, b) => b.lastMessage.timestamp - a.lastMessage.timestamp);
@@ -599,7 +716,11 @@ app.post('/api/admin/verify', authMiddleware, adminOnly, (req, res) => {
 });
 
 app.get('/api/admin/users', authMiddleware, adminOnly, (req, res) => {
-  const users = db.users.map(u => ({ ...u, _online: onlineUsers.has(uid(u)) }));
+  const users = db.users.map(u => ({
+    ...u,
+    isMainAdmin: isMainAdmin(u),
+    _online: onlineUsers.has(uid(u))
+  }));
   res.json({ users });
 });
 
@@ -609,15 +730,20 @@ app.post('/api/admin/users', authMiddleware, adminOnly, (req, res) => {
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'اسم المستخدم غير صالح' });
   if (getUserByPhone(countryCode, phone)) return res.status(409).json({ error: 'هذا الرقم مسجّل من قبل' });
   if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return res.status(409).json({ error: 'اسم المستخدم محجوز' });
+
+  const isMain = phone === ADMIN_PHONE && countryCode === ADMIN_CODE;
   const newUser = {
     phone, countryCode, country: country || 'غير محدد', countryFlag: countryFlag || '🌍',
-    name: name.trim(), username: username.toLowerCase(), isAdmin: !!isAdmin, createdAt: Date.now()
+    name: name.trim(), username: username.toLowerCase(),
+    isAdmin: !!isAdmin || isMain,
+    isMainAdmin: isMain,
+    createdAt: Date.now()
   };
   db.users.push(newUser); saveDB();
   res.json({ user: newUser });
 });
 
-/* ✏️ معدّلة: تدعم تعديل countryCode و phone و country مع نقل البيانات */
+/* ✏️ يدعم تعديل countryCode و phone و country مع نقل البيانات */
 app.put('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   const target = getUserByUid(req.params.uid);
   if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
@@ -645,16 +771,16 @@ app.put('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
     target.isAdmin = !!isAdmin;
   }
 
-  // ✏️ تعديل الرقم/الدولة
+  // ✏️ تعديل الرقم/الدولة مع الترحيل
   const oldUid = uid(target);
   const newCountryCode = countryCode !== undefined ? String(countryCode).trim() : target.countryCode;
   const newPhone = phone !== undefined ? String(phone).trim() : target.phone;
 
   if (!/^\+\d{1,4}$/.test(newCountryCode)) {
-    return res.status(400).json({ error: 'رمز الدولة يجب أن يبدأ بـ + متبوعاً بـ 1-4 أرقام' });
+    return res.status(400).json({ error: 'رمز الدولة غير صالح' });
   }
   if (!/^\d{7,15}$/.test(newPhone)) {
-    return res.status(400).json({ error: 'رقم الهاتف يجب أن يكون 7-15 رقماً' });
+    return res.status(400).json({ error: 'رقم الهاتف غير صالح' });
   }
 
   if (newCountryCode !== target.countryCode || newPhone !== target.phone) {
@@ -693,14 +819,17 @@ app.delete('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   res.json({ ok: true });
 });
 
-/* ✏️ جديدة: حظر رقم (بدون حماية للمدير الرئيسي) */
+/* ✏️ حظر رقم — مع حماية المدير الرئيسي */
 app.post('/api/admin/ban', authMiddleware, adminOnly, (req, res) => {
   let { targetUid, countryCode, phone, reason } = req.body || {};
 
-  // إذا أُرسل targetUid نستخرج countryCode/phone منه
   if (targetUid) {
     const target = getUserByUid(targetUid);
     if (target) {
+      // ✏️ منع حظر المدير الرئيسي
+      if (isMainAdmin(target)) {
+        return res.status(403).json({ error: 'لا يمكن حظر المدير الرئيسي' });
+      }
       countryCode = target.countryCode;
       phone = target.phone;
     }
@@ -710,10 +839,15 @@ app.post('/api/admin/ban', authMiddleware, adminOnly, (req, res) => {
     return res.status(400).json({ error: 'countryCode و phone مطلوبان' });
   }
   if (!/^\+\d{1,4}$/.test(countryCode)) {
-    return res.status(400).json({ error: 'رمز الدولة يجب أن يبدأ بـ + متبوعاً بـ 1-4 أرقام' });
+    return res.status(400).json({ error: 'رمز الدولة غير صالح' });
   }
   if (!/^\d{7,15}$/.test(phone)) {
-    return res.status(400).json({ error: 'رقم الهاتف يجب أن يكون 7-15 رقماً' });
+    return res.status(400).json({ error: 'رقم الهاتف غير صالح' });
+  }
+
+  // ✏️ منع حظر رقم المدير الرئيسي حتى بدون targetUid
+  if (countryCode === ADMIN_CODE && phone === ADMIN_PHONE) {
+    return res.status(403).json({ error: 'لا يمكن حظر المدير الرئيسي' });
   }
 
   if (isBanned(countryCode, phone)) {
@@ -728,7 +862,6 @@ app.post('/api/admin/ban', authMiddleware, adminOnly, (req, res) => {
     bannedBy: req.uid
   });
 
-  // حذف المستخدم إن كان مسجّلاً
   const u = getUserByPhone(countryCode, phone);
   if (u) {
     const uUid = uid(u);
@@ -816,7 +949,6 @@ io.on('connection', (socket) => {
   const ip = socket.handshake.address || '';
   const mySubnet = subnet(ip);
 
-  // نستخدم socket.uid حيّاً (قد يتغير عبر migrateUid)
   const initUid = socket.uid;
   if (!onlineUsers.has(initUid)) onlineUsers.set(initUid, new Set());
   onlineUsers.get(initUid).add(socket.id);
@@ -848,7 +980,7 @@ io.on('connection', (socket) => {
   }
 
   socket.on('message:send', (data) => {
-    const userUid = socket.uid; // ✏️ حيّ
+    const userUid = socket.uid;
     const { to, type = 'text', text, file, fileName, fileSize, mime, duration } = data || {};
     if (!to || !getUserByUid(to)) return;
 
@@ -913,7 +1045,6 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    // نستخدم socket.uid الحيّ لأنه قد يتغير
     const userUid = socket.uid;
     console.log(`❌ قطع: ${socket.user.name} (${userUid})`);
     const socks = onlineUsers.get(userUid);
@@ -937,6 +1068,7 @@ server.listen(PORT, () => {
 ║   🌐  http://localhost:${PORT}                             ║
 ║   📡  Socket.IO: ready                                   ║
 ║   👥  المستخدمون: ${db.users.length}                          ║
+║   👑  المدير: ${ADMIN_CODE} ${ADMIN_PHONE}                          ║
 ║   🔐  ADMIN_PASSWORD: ${isProd ? '********' : ADMIN_PASSWORD}
 ╚══════════════════════════════════════════════════════════╝
   `);
