@@ -15,30 +15,15 @@
   <link rel="stylesheet" href="style.css">
 
   <style>
-    /* ============================================================
-       إصلاح الجذر: التطبيق يملأ الشاشة دائماً
-       ============================================================ */
-    html, body {
-      height: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      margin: 0;
-      padding: 0;
-    }
+    html, body { height: 100%; height: 100dvh; overflow: hidden; margin: 0; padding: 0; }
 
     .app {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      width: 100%;
-      height: 100vh;   /* fallback */
-      height: 100dvh;  /* dynamic viewport على الجوال */
-      overflow: hidden;
+      position: fixed; inset: 0; display: flex;
+      width: 100%; height: 100vh; height: 100dvh; overflow: hidden;
     }
 
     .sidebar {
-      width: 380px;
-      background: var(--bg-2);
+      width: 380px; background: var(--bg-2);
       border-left: 1px solid var(--border);
       display: flex; flex-direction: column;
       flex-shrink: 0; position: relative;
@@ -46,16 +31,14 @@
 
     .sidebar-header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
       position: relative;
     }
 
     .my-profile {
       display: flex; align-items: center; gap: 12px;
       cursor: pointer; padding: 4px;
-      border-radius: var(--radius-sm);
-      transition: background 0.2s;
+      border-radius: var(--radius-sm); transition: background 0.2s;
       flex: 1; min-width: 0;
     }
     .my-profile:hover { background: var(--card-hover); }
@@ -72,28 +55,20 @@
     }
 
     .menu {
-      position: absolute;
-      top: 60px; left: 16px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 8px;
-      min-width: 200px;
-      box-shadow: var(--shadow-card);
-      z-index: 100;
-      opacity: 0; visibility: hidden;
-      transform: translateY(-6px);
-      transition: all 0.25s;
+      position: absolute; top: 60px; left: 16px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 8px;
+      min-width: 200px; box-shadow: var(--shadow-card);
+      z-index: 100; opacity: 0; visibility: hidden;
+      transform: translateY(-6px); transition: all 0.25s;
     }
     .menu.show { opacity: 1; visibility: visible; transform: translateY(0); }
 
     .menu-item {
       display: flex; align-items: center; gap: 12px;
-      padding: 11px 14px;
-      border-radius: var(--radius-sm);
+      padding: 11px 14px; border-radius: var(--radius-sm);
       width: 100%; text-align: right;
-      font-size: 14px; font-weight: 600;
-      color: var(--text);
+      font-size: 14px; font-weight: 600; color: var(--text);
       transition: background 0.2s; cursor: pointer;
     }
     .menu-item i { color: var(--amber); font-size: 14px; width: 18px; text-align: center; }
@@ -107,12 +82,10 @@
     .menu-divider { height: 1px; background: var(--border); margin: 6px 0; }
 
     .lan-btn {
-      margin: 12px 14px 0;
-      padding: 11px 16px;
+      margin: 12px 14px 0; padding: 11px 16px;
       background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(59, 130, 246, 0.08));
       border: 1px solid rgba(59, 130, 246, 0.4);
-      border-radius: var(--radius-full);
-      color: var(--blue);
+      border-radius: var(--radius-full); color: var(--blue);
       font-size: 13px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
       gap: 8px; transition: all 0.25s; cursor: pointer;
@@ -125,8 +98,7 @@
     }
 
     .lan-banner {
-      margin: 10px 14px 0;
-      padding: 8px 12px;
+      margin: 10px 14px 0; padding: 8px 12px;
       background: rgba(59, 130, 246, 0.12);
       border-radius: var(--radius-sm);
       font-size: 11px; color: var(--blue);
@@ -137,37 +109,48 @@
 
     .search-wrap { position: relative; margin: 12px 14px; }
     .search-wrap i {
-      position: absolute; right: 14px; top: 50%;
-      transform: translateY(-50%);
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
       color: var(--text-muted); font-size: 13px; pointer-events: none;
     }
     .search-wrap input {
       width: 100%; padding: 11px 40px 11px 14px;
-      background: var(--card);
-      border: 1px solid var(--border);
+      background: var(--card); border: 1px solid var(--border);
       border-radius: var(--radius-full);
-      color: var(--text); font-size: 13px;
-      transition: all 0.25s;
+      color: var(--text); font-size: 13px; transition: all 0.25s;
     }
     .search-wrap input:focus {
       outline: none; border-color: var(--amber);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
     }
 
+    /* ✏️ التبويبات - الآن 4 */
     .tabs {
-      display: flex; margin: 0 14px; gap: 4px;
+      display: flex; margin: 0 14px; gap: 2px;
       border-bottom: 1px solid var(--border);
     }
     .tab {
-      flex: 1; padding: 10px 8px;
-      font-size: 13px; font-weight: 700;
+      flex: 1; padding: 10px 4px;
+      font-size: 12px; font-weight: 700;
       color: var(--text-muted);
       border-bottom: 2px solid transparent;
       transition: all 0.25s; cursor: pointer;
       background: transparent;
       border-top: none; border-right: none; border-left: none;
+      position: relative;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
     }
     .tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+    /* ✏️ شارة على التبويب */
+    .tab-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px;
+      background: var(--red); color: #fff;
+      border-radius: 50px;
+      font-size: 10px; font-weight: 800;
+      direction: ltr;
+    }
+    .tab-badge[hidden] { display: none; }
 
     .list { flex: 1; overflow-y: auto; padding: 8px 0; }
 
@@ -207,6 +190,50 @@
       direction: ltr; font-weight: 700;
     }
 
+    /* ✏️ بطاقة طلب إضافة */
+    .request-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+    .request-item .info { flex: 1; min-width: 0; cursor: pointer; }
+    .request-item .name { font-size: 14px; font-weight: 700; }
+    .request-item .username-tag {
+      font-size: 11px; color: var(--amber);
+      direction: ltr; font-weight: 700;
+    }
+    .request-item .time { font-size: 11px; color: var(--text-muted); }
+    .request-actions {
+      display: flex; gap: 6px;
+      flex-shrink: 0;
+    }
+    .req-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; border: none;
+      cursor: pointer; transition: all 0.25s;
+    }
+    .req-btn.accept {
+      background: rgba(34, 197, 94, 0.15); color: var(--green);
+    }
+    .req-btn.accept:hover { background: var(--green); color: #fff; }
+    .req-btn.reject {
+      background: rgba(239, 68, 68, 0.15); color: var(--red);
+    }
+    .req-btn.reject:hover { background: var(--red); color: #fff; }
+
+    .section-label {
+      padding: 10px 16px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--border);
+    }
+
     .chat-area {
       flex: 1; display: flex; flex-direction: column;
       background: var(--bg); position: relative; overflow: hidden;
@@ -229,12 +256,9 @@
       width: 90px; height: 90px; border-radius: 50%;
       background: rgba(245, 158, 11, 0.12);
       display: flex; align-items: center; justify-content: center;
-      font-size: 38px; color: var(--amber);
-      margin-bottom: 20px;
+      font-size: 38px; color: var(--amber); margin-bottom: 20px;
     }
-    .empty-chat h2 {
-      font-size: 22px; font-weight: 900; margin-bottom: 10px;
-    }
+    .empty-chat h2 { font-size: 22px; font-weight: 900; margin-bottom: 10px; }
     .empty-chat p {
       font-size: 14px; color: var(--text-muted);
       max-width: 380px; line-height: 1.9;
@@ -258,9 +282,16 @@
       display: flex; align-items: center; gap: 12px;
       flex: 1; min-width: 0;
     }
+    /* ✏️ قابل للنقر */
+    .chat-user .chat-user-info {
+      min-width: 0; cursor: pointer;
+      flex: 1;
+    }
+    .chat-user .chat-user-info:hover .name { color: var(--amber); }
     .chat-user .name {
       font-size: 15px; font-weight: 800;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      transition: color 0.2s;
     }
     .chat-user .sub {
       font-size: 12px; color: var(--text-muted);
@@ -280,15 +311,13 @@
     .chat-actions .icon-btn:hover { background: rgba(245, 158, 11, 0.12); }
 
     .messages {
-      flex: 1; overflow-y: auto;
-      padding: 20px 24px;
+      flex: 1; overflow-y: auto; padding: 20px 24px;
       display: flex; flex-direction: column; gap: 8px;
     }
 
     .msg-row {
       display: flex; gap: 8px; align-items: flex-end;
-      max-width: 78%;
-      animation: msgIn 0.28s ease;
+      max-width: 78%; animation: msgIn 0.28s ease;
     }
     @keyframes msgIn {
       from { opacity: 0; transform: translateY(6px); }
@@ -301,8 +330,7 @@
       padding: 9px 14px; border-radius: 16px;
       font-size: 14px; line-height: 1.7;
       word-wrap: break-word; word-break: break-word;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      min-width: 60px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); min-width: 60px;
     }
     .msg-row.out .msg-bubble {
       background: var(--bubble-out);
@@ -311,8 +339,7 @@
     }
     .msg-row.in .msg-bubble {
       background: var(--bubble-in);
-      color: var(--text);
-      border: 1px solid var(--border);
+      color: var(--text); border: 1px solid var(--border);
       border-bottom-right-radius: 4px;
     }
 
@@ -322,10 +349,7 @@
     }
     .msg-row.in .msg-time { color: var(--text-muted); }
 
-    .msg-image {
-      max-width: 260px; border-radius: 12px;
-      cursor: pointer; margin-bottom: 4px;
-    }
+    .msg-image { max-width: 260px; border-radius: 12px; cursor: pointer; margin-bottom: 4px; }
 
     .msg-file {
       display: flex; align-items: center; gap: 10px;
@@ -342,15 +366,8 @@
     }
     .msg-file .file-size { font-size: 10px; opacity: 0.7; }
 
-    /* رسالة صوتية */
-    .msg-audio {
-      display: flex; flex-direction: column; gap: 4px;
-      min-width: 230px;
-    }
-    .msg-audio audio {
-      width: 100%; height: 36px;
-      outline: none; border-radius: 8px;
-    }
+    .msg-audio { display: flex; flex-direction: column; gap: 4px; min-width: 230px; }
+    .msg-audio audio { width: 100%; height: 36px; outline: none; border-radius: 8px; }
     .msg-audio .audio-duration {
       font-size: 10px; color: var(--text-muted);
       display: flex; align-items: center; gap: 4px;
@@ -359,8 +376,7 @@
 
     .typing-indicator {
       font-size: 12px; color: var(--amber);
-      padding: 4px 24px; min-height: 22px;
-      display: none;
+      padding: 4px 24px; min-height: 22px; display: none;
     }
     .typing-indicator.show { display: block; }
 
@@ -373,22 +389,17 @@
     }
     .composer[hidden] { display: none; }
     .composer .icon-btn {
-      color: var(--text-muted);
-      font-size: 16px;
+      color: var(--text-muted); font-size: 16px;
       width: 42px; height: 42px;
     }
     .composer .icon-btn:hover { color: var(--amber); background: var(--card-hover); }
     .composer .icon-btn:active { transform: scale(0.95); }
 
     .composer-input-wrap {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--border);
+      flex: 1; display: flex; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
       border-radius: var(--radius-full);
-      padding-right: 4px;
-      transition: all 0.25s;
+      padding-right: 4px; transition: all 0.25s;
       min-width: 0;
     }
     .composer-input-wrap:focus-within {
@@ -396,22 +407,16 @@
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
     }
     .composer-input-wrap input {
-      flex: 1;
-      padding: 11px 16px;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 14px;
-      font-family: inherit;
-      min-width: 0;
+      flex: 1; padding: 11px 16px;
+      background: transparent; border: none;
+      color: var(--text); font-size: 14px;
+      font-family: inherit; min-width: 0;
     }
     .composer-input-wrap input:focus { outline: none; }
 
     .composer-input-wrap .dictation-btn {
-      width: 36px; height: 36px;
-      margin-left: 4px;
-      font-size: 14px;
-      flex-shrink: 0;
+      width: 36px; height: 36px; margin-left: 4px;
+      font-size: 14px; flex-shrink: 0;
     }
     .dictation-btn.active {
       color: var(--red);
@@ -427,17 +432,12 @@
       color: var(--amber);
       background: rgba(245, 158, 11, 0.12);
     }
-    .composer .voice-btn:hover {
-      background: var(--amber);
-      color: #1C1917;
-    }
+    .composer .voice-btn:hover { background: var(--amber); color: #1C1917; }
 
     .composer .send-btn {
       background: linear-gradient(135deg, var(--amber), var(--amber-dark));
-      color: #1C1917;
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      font-size: 15px;
+      color: #1C1917; width: 44px; height: 44px;
+      border-radius: 50%; font-size: 15px;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
       transition: all 0.25s;
     }
@@ -446,11 +446,8 @@
       box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55);
     }
 
-    /* واجهة التسجيل الصوتي */
     .voice-recorder {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      display: flex; align-items: center; gap: 12px;
       padding: 12px 20px;
       background: var(--bg-2);
       border-top: 1px solid var(--border);
@@ -459,106 +456,68 @@
     .voice-recorder[hidden] { display: none; }
 
     .rec-cancel {
-      width: 44px; height: 44px;
-      border-radius: 50%;
+      width: 44px; height: 44px; border-radius: 50%;
       background: rgba(239, 68, 68, 0.15);
       color: var(--red);
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-      transition: all 0.25s;
-      border: none;
-      font-size: 15px;
+      cursor: pointer; transition: all 0.25s;
+      border: none; font-size: 15px;
     }
     .rec-cancel:hover { background: rgba(239, 68, 68, 0.25); transform: scale(1.05); }
 
     .rec-indicator {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      flex: 1; display: flex; align-items: center; gap: 10px;
       padding: 10px 16px;
       background: var(--card);
       border-radius: var(--radius-full);
       border: 1px solid var(--border);
     }
-
     .rec-dot {
-      width: 12px; height: 12px;
-      border-radius: 50%;
+      width: 12px; height: 12px; border-radius: 50%;
       background: var(--red);
       animation: recBlink 1s ease-in-out infinite;
       flex-shrink: 0;
     }
-    @keyframes recBlink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
-    }
-
+    @keyframes recBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
     .rec-time {
-      font-weight: 800;
-      font-size: 15px;
-      color: var(--red);
-      direction: ltr;
-      min-width: 50px;
+      font-weight: 800; font-size: 15px;
+      color: var(--red); direction: ltr; min-width: 50px;
     }
-
     .rec-hint { font-size: 12px; color: var(--text-muted); }
-
     .rec-stop {
-      width: 52px; height: 52px;
-      border-radius: 50%;
+      width: 52px; height: 52px; border-radius: 50%;
       background: linear-gradient(135deg, var(--amber), var(--amber-dark));
       color: #1C1917;
       display: flex; align-items: center; justify-content: center;
       font-size: 17px;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
-      cursor: pointer;
-      transition: all 0.25s;
-      border: none;
+      cursor: pointer; transition: all 0.25s; border: none;
     }
     .rec-stop:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55); }
 
-    /* الكاميرا */
     .camera-modal .modal-content { max-width: 560px; }
     .camera-preview {
-      position: relative;
-      background: #000;
-      border-radius: var(--radius);
-      overflow: hidden;
-      aspect-ratio: 4 / 3;
-      margin-bottom: 16px;
+      position: relative; background: #000;
+      border-radius: var(--radius); overflow: hidden;
+      aspect-ratio: 4 / 3; margin-bottom: 16px;
     }
-    .camera-preview video,
-    .camera-preview img {
-      width: 100%; height: 100%;
-      object-fit: cover; display: block;
+    .camera-preview video, .camera-preview img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
     }
-    .camera-preview video[hidden],
-    .camera-preview img[hidden] { display: none; }
-
+    .camera-preview video[hidden], .camera-preview img[hidden] { display: none; }
     .camera-preview.flash::after {
-      content: '';
-      position: absolute; inset: 0;
-      background: white;
-      animation: cameraFlash 0.35s ease-out;
+      content: ''; position: absolute; inset: 0;
+      background: white; animation: cameraFlash 0.35s ease-out;
       pointer-events: none;
     }
-    @keyframes cameraFlash {
-      0% { opacity: 0; }
-      25% { opacity: 1; }
-      100% { opacity: 0; }
-    }
+    @keyframes cameraFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 
-    .camera-actions {
-      display: flex; gap: 10px;
-      justify-content: center; align-items: center;
-    }
+    .camera-actions { display: flex; gap: 10px; justify-content: center; align-items: center; }
     .camera-actions[hidden] { display: none; }
     .camera-actions .btn { padding: 12px 20px; font-size: 14px; }
     .camera-actions .btn-primary { flex: 1; }
     .camera-actions .btn-ghost { flex: 0 0 auto; }
 
-    /* Status items */
     .status-item {
       display: flex; align-items: center; gap: 12px;
       padding: 12px 16px; cursor: pointer;
@@ -567,38 +526,31 @@
       width: 100%; text-align: right;
     }
     .status-item:hover { background: var(--card-hover); }
-
     .status-ring {
       padding: 2.5px; border-radius: 50%;
       background: conic-gradient(from 0deg, var(--amber), var(--amber-dark), var(--amber));
       display: flex;
     }
     .status-ring .avatar { border: 2px solid var(--bg-2); }
-
     .status-add-ring {
       padding: 2.5px; border-radius: 50%;
-      background: var(--bg-3);
-      display: flex; position: relative;
+      background: var(--bg-3); display: flex; position: relative;
     }
     .status-add-ring::after {
-      content: '+';
-      position: absolute; bottom: -2px; left: -2px;
-      width: 22px; height: 22px;
-      background: var(--amber);
-      color: #1C1917; border-radius: 50%;
+      content: '+'; position: absolute; bottom: -2px; left: -2px;
+      width: 22px; height: 22px; background: var(--amber); color: #1C1917;
+      border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-weight: 900; font-size: 14px;
       border: 2.5px solid var(--bg-2);
     }
-
     .status-item .info { flex: 1; min-width: 0; }
     .status-item .name { font-size: 14px; font-weight: 700; }
     .status-item .meta { font-size: 12px; color: var(--text-muted); }
 
     .call-modal .modal-content { max-width: 340px; text-align: center; }
     .call-avatar {
-      width: 110px; height: 110px;
-      margin: 0 auto 18px; border-radius: 50%;
+      width: 110px; height: 110px; margin: 0 auto 18px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-size: 42px; font-weight: 900; color: #1C1917;
       background: linear-gradient(135deg, var(--amber), var(--amber-dark));
@@ -617,32 +569,25 @@
       display: flex; align-items: center; justify-content: center;
       font-size: 20px; transition: all 0.25s; cursor: pointer;
     }
-    .call-btn.end {
-      background: var(--red); color: #fff;
-      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
-    }
+    .call-btn.end { background: var(--red); color: #fff; box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4); }
     .call-btn.end:hover { transform: scale(1.08); }
     .call-btn.mute { background: var(--bg-3); color: var(--text); }
     .call-btn.mute:hover { background: var(--card-hover); }
     .call-btn.mute.active { background: var(--amber); color: #1C1917; }
     .call-btn.accept { background: var(--green); color: #fff; }
-
     .call-timer {
       font-size: 15px; font-weight: 700; color: var(--amber);
       direction: ltr; margin-bottom: 20px; display: none;
     }
     .call-timer.show { display: block; }
-
     .call-videos {
       display: grid; grid-template-columns: 1fr 1fr;
       gap: 8px; margin-bottom: 16px; display: none;
     }
     .call-videos.show { display: grid; }
-
     .call-video-box {
       position: relative; background: #000;
-      border-radius: var(--radius-sm);
-      overflow: hidden; aspect-ratio: 4 / 3;
+      border-radius: var(--radius-sm); overflow: hidden; aspect-ratio: 4 / 3;
     }
     .call-video-box video { width: 100%; height: 100%; object-fit: cover; }
     .call-video-box .label {
@@ -653,15 +598,11 @@
 
     .status-viewer-modal .modal-content {
       max-width: 420px; padding: 0;
-      background: transparent; border: none; box-shadow: none;
-      position: relative;
+      background: transparent; border: none; box-shadow: none; position: relative;
     }
     .status-viewer-inner {
-      background: var(--card);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      border: 1px solid var(--border);
-      position: relative;
+      background: var(--card); border-radius: var(--radius-lg);
+      overflow: hidden; border: 1px solid var(--border); position: relative;
     }
     .status-progress {
       display: flex; gap: 4px; padding: 12px 14px 0;
@@ -673,27 +614,24 @@
       border-radius: 3px; overflow: hidden;
     }
     .status-progress-bar .fill {
-      height: 100%; background: var(--amber);
-      width: 0%; transition: width 0.1s linear;
+      height: 100%; background: var(--amber); width: 0%;
+      transition: width 0.1s linear;
     }
     .status-content {
-      padding: 60px 24px 24px;
-      text-align: center; min-height: 320px;
+      padding: 60px 24px 24px; text-align: center; min-height: 320px;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
       background: linear-gradient(160deg, rgba(245, 158, 11, 0.15), var(--card) 60%);
     }
     .status-content .status-author {
-      font-size: 14px; font-weight: 800;
-      color: var(--amber); margin-bottom: 6px;
+      font-size: 14px; font-weight: 800; color: var(--amber); margin-bottom: 6px;
     }
     .status-content .status-text {
-      font-size: 17px; font-weight: 600;
-      line-height: 1.8; max-width: 320px;
+      font-size: 17px; font-weight: 600; line-height: 1.8; max-width: 320px;
     }
     .status-content .status-image {
-      max-width: 100%; border-radius: 12px;
-      margin-top: 14px; max-height: 300px; object-fit: contain;
+      max-width: 100%; border-radius: 12px; margin-top: 14px;
+      max-height: 300px; object-fit: contain;
     }
     .status-viewer-close {
       position: absolute; top: 14px; left: 14px;
@@ -704,36 +642,102 @@
     }
 
     .admin-modal .lock-icon {
-      width: 60px; height: 60px;
-      margin: 0 auto 16px; border-radius: 50%;
-      background: rgba(245, 158, 11, 0.15);
+      width: 60px; height: 60px; margin: 0 auto 16px;
+      border-radius: 50%; background: rgba(245, 158, 11, 0.15);
       display: flex; align-items: center; justify-content: center;
       font-size: 26px; color: var(--amber);
     }
 
-    /* ============================================================
-       إصلاح التجاوب: يعمل على الجوال حتى لو كان Desktop site
-       ============================================================ */
+    /* ✏️ نافذة بروفايل مستخدم آخر */
+    .user-profile-header {
+      text-align: center;
+      padding: 10px 0 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .user-profile-header .avatar-xl { margin: 0 auto 14px; }
+    .user-profile-header .up-name {
+      font-size: 20px; font-weight: 900; margin-bottom: 4px;
+    }
+    .user-profile-header .up-username {
+      font-size: 14px; color: var(--amber);
+      direction: ltr; font-weight: 700; margin-bottom: 8px;
+    }
+    .user-profile-header .up-meta {
+      display: inline-flex; flex-direction: column;
+      gap: 4px; font-size: 13px; color: var(--text-muted);
+      align-items: center;
+    }
+    .user-profile-header .up-meta .up-country {
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .user-profile-header .up-meta .up-phone {
+      direction: ltr; font-weight: 600;
+    }
+
+    .user-profile-actions {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .user-profile-actions .btn-block {
+      width: 100%;
+    }
+
+    .profile-status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 12px; font-weight: 700;
+      margin-top: 8px;
+    }
+    .profile-status-badge.friends {
+      background: rgba(34, 197, 94, 0.15); color: var(--green);
+    }
+    .profile-status-badge.pending-out {
+      background: rgba(59, 130, 246, 0.15); color: var(--blue);
+    }
+    .profile-status-badge.pending-in {
+      background: rgba(245, 158, 11, 0.15); color: var(--amber);
+    }
+
+    /* نافذة الإبلاغ */
+    .report-reasons {
+      display: flex; flex-direction: column; gap: 8px;
+      margin-bottom: 16px;
+    }
+    .report-reason {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 14px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .report-reason:hover { border-color: var(--amber); }
+    .report-reason.selected {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .report-reason input[type="radio"] {
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    /* ✏️ إصلاح التجاوب */
     @media (max-width: 1024px), (pointer: coarse) {
       .sidebar {
-        width: 100%;
-        position: absolute;
-        inset: 0;
-        z-index: 10;
-        transition: transform 0.3s;
-        transform: translateX(0);
+        width: 100%; position: absolute; inset: 0;
+        z-index: 10; transition: transform 0.3s; transform: translateX(0);
       }
       .sidebar.hidden { transform: translateX(100%); }
-
       .chat-area {
-        position: absolute;
-        inset: 0;
-        z-index: 20;
-        transform: translateX(-100%);
-        transition: transform 0.3s;
+        position: absolute; inset: 0; z-index: 20;
+        transform: translateX(-100%); transition: transform 0.3s;
       }
       .chat-area.active { transform: translateX(0); }
-
       .chat-header .back-btn { display: flex; }
       .messages { padding: 16px 12px; }
       .msg-row { max-width: 88%; }
@@ -792,8 +796,14 @@
         <input type="text" id="searchInput" placeholder="ابحث بالاسم، المعرّف، أو الرقم..." autocomplete="off">
       </div>
 
+      <!-- ✏️ 4 تبويبات -->
       <div class="tabs" id="tabs">
         <button class="tab active" data-tab="chats">المحادثات</button>
+        <button class="tab" data-tab="requests">
+          الطلبات
+          <span class="tab-badge" id="requestsBadge" hidden>0</span>
+        </button>
+        <button class="tab" data-tab="users">المستخدمون</button>
         <button class="tab" data-tab="statuses">الحالات</button>
       </div>
 
@@ -804,7 +814,7 @@
       <div class="empty-chat" id="emptyChat">
         <div class="big-icon"><i class="fas fa-comments"></i></div>
         <h2>مرحباً بك في تواصل</h2>
-        <p>اختر محادثة من القائمة، أو ابحث عن صديق بالاسم أو المعرّف أو الرقم لبدء التواصل.</p>
+        <p>ابحث عن صديق بالاسم أو المعرّف أو الرقم، وأرسل له طلب إضافة. عند القبول، ستظهر محادثتكما هنا.</p>
       </div>
 
       <div class="chat-view" id="chatView" hidden>
@@ -813,8 +823,8 @@
             <i class="fas fa-arrow-right"></i>
           </button>
           <div class="chat-user">
-            <div class="avatar-wrap" id="chatAvatarWrap"></div>
-            <div style="min-width:0;">
+            <div class="avatar-wrap" id="chatAvatarWrap" style="cursor:pointer;"></div>
+            <div class="chat-user-info" id="chatUserInfo">
               <div class="name" id="chatName">...</div>
               <div class="sub" id="chatSub">...</div>
             </div>
@@ -873,7 +883,7 @@
     </main>
   </div>
 
-  <!-- نافذة الملف الشخصي -->
+  <!-- نافذة الملف الشخصي (لي) -->
   <div class="modal" id="profileModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -905,6 +915,69 @@
       <button class="btn btn-primary btn-block" id="saveProfileBtn">
         <i class="fas fa-floppy-disk"></i> حفظ التغييرات
       </button>
+    </div>
+  </div>
+
+  <!-- ✏️ نافذة بروفايل مستخدم آخر -->
+  <div class="modal" id="userProfileModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-id-badge"></i> الملف الشخصي</h3>
+        <button class="modal-close" data-close="userProfileModal"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div id="userProfileHeader" class="user-profile-header"></div>
+      <div id="userProfileActions" class="user-profile-actions"></div>
+    </div>
+  </div>
+
+  <!-- ✏️ نافذة الإبلاغ -->
+  <div class="modal" id="reportModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-flag"></i> الإبلاغ عن المستخدم</h3>
+        <button class="modal-close" data-close="reportModal"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <input type="hidden" id="reportTargetUid">
+
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px; line-height:1.8;">
+        إذا وصلت البلاغات ضد هذا المستخدم إلى <strong style="color:var(--amber);">50 بلاغاً</strong> من حسابات مختلفة،
+        سيتم حذف حسابه وحظر رقمه نهائياً.
+      </p>
+
+      <div class="report-reasons" id="reportReasons">
+        <label class="report-reason">
+          <input type="radio" name="reportReason" value="انتحال شخصية أو حساب مزيف"> انتحال شخصية أو حساب مزيف
+        </label>
+        <label class="report-reason">
+          <input type="radio" name="reportReason" value="محتوى مسيء أو غير لائق"> محتوى مسيء أو غير لائق
+        </label>
+        <label class="report-reason">
+          <input type="radio" name="reportReason" value="إزعاج أو رسائل مزعجة"> إزعاج أو رسائل مزعجة
+        </label>
+        <label class="report-reason">
+          <input type="radio" name="reportReason" value="احتيال أو نصب"> احتيال أو نصب
+        </label>
+        <label class="report-reason">
+          <input type="radio" name="reportReason" value="محتوى مخالف للقانون"> محتوى مخالف للقانون
+        </label>
+        <label class="report-reason">
+          <input type="radio" name="reportReason" value="سبب آخر"> سبب آخر
+        </label>
+      </div>
+
+      <div class="field">
+        <label>تفاصيل إضافية (اختياري)</label>
+        <textarea id="reportReasonText" maxlength="300" placeholder="اشرح سبب الإبلاغ..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close="reportModal">إلغاء</button>
+        <button class="btn btn-danger" id="reportSubmitBtn">
+          <i class="fas fa-flag"></i> إرسال البلاغ
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1065,6 +1138,9 @@
       myLanIp: null,
       mySubnet: null,
       onlineUsers: new Set(),
+      friends: [],           /* ✏️ قائمة الأصدقاء */
+      requests: { incoming: [], outgoing: [] },  /* ✏️ الطلبات */
+      usersCache: [],        /* ✏️ دليل المستخدمين */
       statusViewList: [],
       statusViewIndex: 0,
       statusTimer: null,
@@ -1095,9 +1171,28 @@
       if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
     }
 
-    /* ✏️ فحص التخطيط على الجوال (يشمل Desktop site و الأجهزة اللمسية) */
     function isMobileLayout() {
       return window.matchMedia('(max-width: 1024px), (pointer: coarse)').matches;
+    }
+
+    function uidOf(user) { return `${user.countryCode}:${user.phone}`; }
+
+    /* ✏️ حالة الصداقة مع مستخدم */
+    function getFriendshipStatus(targetUid) {
+      if (state.friends.some(f => f.otherUid === targetUid)) return 'friends';
+      if (state.requests.outgoing.some(r => r.to === targetUid)) return 'pending-out';
+      if (state.requests.incoming.some(r => r.from === targetUid)) return 'pending-in';
+      return 'none';
+    }
+
+    /* ✏️ تحديث شارة الطلبات */
+    function updateRequestsBadge() {
+      const badge = document.getElementById('requestsBadge');
+      const count = state.requests.incoming.length;
+      if (badge) {
+        badge.textContent = count;
+        badge.hidden = count === 0;
+      }
     }
 
     /* ============================================================
@@ -1105,23 +1200,19 @@
        ============================================================ */
     async function init() {
       applyTheme(localStorage.getItem('tawasul-theme') || 'dark');
-
       if (!Tawasul.auth.requireAuth()) return;
 
       try {
         const me = await Tawasul.auth.me();
         state.me = me;
-
         renderMyProfile();
 
-        if (me.isAdmin) {
-          document.getElementById('adminBtn').style.display = 'flex';
-        }
+        if (me.isAdmin) document.getElementById('adminBtn').style.display = 'flex';
 
         Tawasul.socket.connect();
         registerSocketListeners();
 
-        await loadConversations();
+        await Promise.all([loadFriends(), loadRequests()]);
 
       } catch (err) {
         console.error('[init]', err);
@@ -1155,22 +1246,15 @@
         state.onlineUsers = new Set(users.map(u => u.uid));
         renderList();
       });
-
       Tawasul.on('user:online', ({ uid }) => {
-        state.onlineUsers.add(uid);
-        renderList();
-        updateChatHeaderStatus();
+        state.onlineUsers.add(uid); renderList(); updateChatHeaderStatus();
       });
-
       Tawasul.on('user:offline', ({ uid }) => {
-        state.onlineUsers.delete(uid);
-        renderList();
-        updateChatHeaderStatus();
+        state.onlineUsers.delete(uid); renderList(); updateChatHeaderStatus();
       });
 
       Tawasul.on('lan:peers', ({ peers, mySubnet }) => {
-        state.lanPeers = peers;
-        state.mySubnet = mySubnet;
+        state.lanPeers = peers; state.mySubnet = mySubnet;
         if (peers.length > 0 && state.lanMode) renderList();
       });
 
@@ -1181,7 +1265,7 @@
         } else {
           Tawasul.ui.toast('رسالة جديدة', 'info');
         }
-        loadConversations();
+        loadFriends();
       });
 
       Tawasul.on('message:sent', ({ message }) => {
@@ -1189,13 +1273,17 @@
           state.currentChatMessages.push(message);
           renderMessages();
         }
-        loadConversations();
+        loadFriends();
+      });
+
+      /* ✏️ خطأ في الإرسال (ليس صديقاً) */
+      Tawasul.on('message:error', ({ error }) => {
+        Tawasul.ui.toast(error || 'فشل إرسال الرسالة', 'error');
       });
 
       Tawasul.on('typing:start', ({ from }) => {
         if (state.currentChat && state.currentChat.uid === from) showTyping();
       });
-
       Tawasul.on('typing:stop', ({ from }) => {
         if (state.currentChat && state.currentChat.uid === from) hideTyping();
       });
@@ -1205,7 +1293,7 @@
           state.me = { ...state.me, name, username, avatar };
           renderMyProfile();
         }
-        loadConversations();
+        loadFriends();
         if (state.currentChat && state.currentChat.uid === uid) {
           state.currentChat.user = { ...state.currentChat.user, name, username, avatar };
           updateChatHeader();
@@ -1216,57 +1304,91 @@
         if (state.tab === 'statuses') renderStatusList();
       });
 
+      /* ✏️ طلب إضافة جديد */
+      Tawasul.on('request:new', ({ request }) => {
+        const myUid = uidOf(state.me);
+        if (request.to !== myUid) return;
+        loadRequests();
+        if (state.tab === 'requests') renderList();
+        Tawasul.ui.toast('لديك طلب إضافة جديد', 'info');
+      });
+
+      /* ✏️ طلب تم قبوله */
+      Tawasul.on('request:accepted', ({ request }) => {
+        const myUid = uidOf(state.me);
+        if (request.from !== myUid && request.to !== myUid) return;
+        loadFriends(); loadRequests();
+        renderList();
+        Tawasul.ui.toast('🎉 تم قبول طلب الإضافة', 'success');
+      });
+
+      /* ✏️ طلب تم رفضه */
+      Tawasul.on('request:rejected', ({ request }) => {
+        const myUid = uidOf(state.me);
+        if (request.from !== myUid) return;
+        loadRequests();
+        if (state.tab === 'requests') renderList();
+        Tawasul.ui.toast('تم رفض طلب الإضافة', 'info');
+      });
+
+      /* ✏️ تم حذف صداقة */
+      Tawasul.on('friend:deleted', ({ uid1, uid2 }) => {
+        const myUid = uidOf(state.me);
+        if (uid1 !== myUid && uid2 !== myUid) return;
+        const other = uid1 === myUid ? uid2 : uid1;
+        loadFriends(); loadRequests();
+        if (state.currentChat?.uid === other) closeChat();
+        renderList();
+        Tawasul.ui.toast('تم حذف الصداقة', 'info');
+      });
+
+      /* المكالمات */
       Tawasul.on('call:incoming', ({ from, fromName, type }) => showIncomingCall(from, fromName, type));
       Tawasul.on('call:outgoing', ({ to, type }) => showOutgoingCall(to, type));
-      Tawasul.on('call:connecting', () => {
-        document.getElementById('callStatus').textContent = 'جارٍ الاتصال...';
-      });
+      Tawasul.on('call:connecting', () => document.getElementById('callStatus').textContent = 'جارٍ الاتصال...');
       Tawasul.on('call:connected', () => onCallConnected());
       Tawasul.on('call:ended', ({ reason }) => onCallEnded(reason));
-      Tawasul.on('call:rejected', () => {
-        Tawasul.ui.toast('تم رفض المكالمة', 'warning');
-        closeCallModal();
-      });
+      Tawasul.on('call:rejected', () => { Tawasul.ui.toast('تم رفض المكالمة', 'warning'); closeCallModal(); });
       Tawasul.on('call:no-answer', () => Tawasul.ui.toast('لا يوجد رد', 'warning'));
-      Tawasul.on('call:failed', ({ error }) => {
-        Tawasul.ui.toast(error, 'error');
-        closeCallModal();
-      });
+      Tawasul.on('call:failed', ({ error }) => { Tawasul.ui.toast(error, 'error'); closeCallModal(); });
 
       Tawasul.on('call:local-stream', ({ stream }) => {
-        const video = document.getElementById('localVideo');
-        video.srcObject = stream;
-        if (Tawasul.call.current?.type === 'video') {
-          document.getElementById('callVideos').classList.add('show');
-        }
+        document.getElementById('localVideo').srcObject = stream;
+        if (Tawasul.call.current?.type === 'video') document.getElementById('callVideos').classList.add('show');
       });
-
       Tawasul.on('call:remote-stream', ({ stream }) => {
-        const video = document.getElementById('remoteVideo');
-        video.srcObject = stream;
+        document.getElementById('remoteVideo').srcObject = stream;
         document.getElementById('callVideos').classList.add('show');
       });
 
-      Tawasul.on('auth:expired', () => {
-        Tawasul.ui.toast('انتهت الجلسة. الرجاء تسجيل الدخول مجدداً.', 'warning');
-      });
+      Tawasul.on('auth:expired', () => Tawasul.ui.toast('انتهت الجلسة. الرجاء تسجيل الدخول مجدداً.', 'warning'));
     }
 
     /* ============================================================
-       5) تحميل المحادثات
+       5) تحميل البيانات
        ============================================================ */
-    let conversationsCache = [];
-
-    async function loadConversations() {
+    async function loadFriends() {
       try {
-        const { conversations } = await Tawasul.get('/api/conversations');
-        conversationsCache = conversations;
-        if (state.tab === 'chats' && !state.search.trim() && !state.lanMode) {
-          renderChatList();
-        }
-      } catch (err) {
-        console.error('[loadConversations]', err);
-      }
+        const { friends } = await Tawasul.get('/api/friends');
+        state.friends = friends;
+        if (state.tab === 'chats' && !state.search.trim() && !state.lanMode) renderChatList();
+      } catch (err) { console.error('[loadFriends]', err); }
+    }
+
+    async function loadRequests() {
+      try {
+        const data = await Tawasul.get('/api/requests');
+        state.requests = data;
+        updateRequestsBadge();
+        if (state.tab === 'requests' && !state.search.trim() && !state.lanMode) renderRequestsList();
+      } catch (err) { console.error('[loadRequests]', err); }
+    }
+
+    async function loadUsersDirectory() {
+      try {
+        const { users } = await Tawasul.get('/api/users');
+        state.usersCache = users;
+      } catch (err) { console.error('[loadUsersDirectory]', err); }
     }
 
     /* ============================================================
@@ -1279,35 +1401,40 @@
       if (q) return renderSearchResults(q);
       if (state.lanMode) return renderLanList();
       if (state.tab === 'chats') return renderChatList();
+      if (state.tab === 'requests') return renderRequestsList();
+      if (state.tab === 'users') return renderUsersList();
       return renderStatusList();
     }
 
+    /* ---------- المحادثات (الأصدقاء) ---------- */
     function renderChatList() {
-      if (conversationsCache.length === 0) {
+      if (state.friends.length === 0) {
         listContainer.innerHTML = `
           <div class="empty-state">
             <i class="fas fa-comments"></i>
             <h3>لا توجد محادثات بعد</h3>
-            <p>ابدأ بالبحث عن صديق في الأعلى لبدء التواصل.</p>
+            <p>ابحث عن صديق، أرسل له طلب إضافة، وعند القبول ستظهر محادثتكما هنا.</p>
           </div>`;
         return;
       }
 
-      listContainer.innerHTML = conversationsCache.map(c => {
-        const u = c.otherUser;
-        const lm = c.lastMessage;
-        const preview = lm.type === 'text'  ? esc(lm.text || '')
-                      : lm.type === 'image' ? '📷 صورة'
-                      : lm.type === 'video' ? '🎥 فيديو'
-                      : lm.type === 'audio' ? '🎤 رسالة صوتية'
-                      : '📎 ملف';
+      listContainer.innerHTML = state.friends.map(f => {
+        const u = f.otherUser;
+        const lm = f.lastMessage;
+        const hasMsg = !!lm;
+        const preview = hasMsg ? (lm.type === 'text' ? esc(lm.text || '')
+                        : lm.type === 'image' ? '📷 صورة'
+                        : lm.type === 'video' ? '🎥 فيديو'
+                        : lm.type === 'audio' ? '🎤 رسالة صوتية'
+                        : '📎 ملف') : 'لا توجد رسائل — ابدأ المحادثة';
 
-        const isActive = state.currentChat && state.currentChat.uid === c.otherUid;
-        const isOnLan = state.lanPeers.some(p => p.uid === c.otherUid);
-        const isOnline = state.onlineUsers.has(c.otherUid);
+        const isActive = state.currentChat && state.currentChat.uid === f.otherUid;
+        const isOnLan = state.lanPeers.some(p => p.uid === f.otherUid);
+        const isOnline = state.onlineUsers.has(f.otherUid);
+        const timeStr = hasMsg ? Tawasul.ui.formatRelative(lm.timestamp) : '';
 
         return `
-          <button class="list-item ${isActive ? 'active' : ''}" data-open-uid="${esc(c.otherUid)}">
+          <button class="list-item ${isActive ? 'active' : ''}" data-open-uid="${esc(f.otherUid)}">
             <div class="avatar-wrap">
               ${avatarHTML(u, 'avatar-md')}
               ${isOnLan ? '<span class="lan-dot"></span>' : isOnline ? '<span class="online-dot"></span>' : ''}
@@ -1315,40 +1442,156 @@
             <div class="info">
               <div class="row1">
                 <span class="name">${esc(u.name)}</span>
-                <span class="time">${Tawasul.ui.formatRelative(lm.timestamp)}</span>
+                <span class="time">${timeStr}</span>
               </div>
               <div class="row2">
-                <span class="preview">${preview}</span>
+                <span class="preview" ${!hasMsg ? 'style="font-style:italic; opacity:0.7;"' : ''}>${preview}</span>
               </div>
             </div>
           </button>`;
       }).join('');
     }
 
-    let searchTimer = null;
+    /* ---------- ✏️ طلبات الإضافة ---------- */
+    function renderRequestsList() {
+      const { incoming, outgoing } = state.requests;
 
+      if (incoming.length === 0 && outgoing.length === 0) {
+        listContainer.innerHTML = `
+          <div class="empty-state">
+            <i class="fas fa-user-plus"></i>
+            <h3>لا توجد طلبات</h3>
+            <p>ابحث عن أصدقائك وأرسل لهم طلبات إضافة. عندما يرسل لك أحدهم طلباً، سيظهر هنا.</p>
+          </div>`;
+        return;
+      }
+
+      let html = '';
+
+      if (incoming.length > 0) {
+        html += `<div class="section-label"><i class="fas fa-inbox"></i> طلبات واردة (${incoming.length})</div>`;
+        html += incoming.map(r => {
+          const u = r.user || { name: r.from, username: '' };
+          return `
+            <div class="request-item" data-request-id="${esc(r.id)}" data-from="${esc(r.from)}">
+              <div class="info" data-profile-uid="${esc(r.from)}">
+                ${avatarHTML(u, 'avatar-md')}
+                <div style="flex:1; min-width:0; margin-right:12px; text-align:right;">
+                  <div class="name">${esc(u.name)}</div>
+                  <div class="username-tag">@${esc(u.username || '')}</div>
+                  <div class="time">${Tawasul.ui.formatRelative(r.createdAt)}</div>
+                </div>
+              </div>
+              <div class="request-actions">
+                <button class="req-btn accept" data-accept-req="${esc(r.id)}" title="قبول">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button class="req-btn reject" data-reject-req="${esc(r.id)}" title="رفض">
+                  <i class="fas fa-xmark"></i>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      if (outgoing.length > 0) {
+        html += `<div class="section-label"><i class="fas fa-paper-plane"></i> طلبات مُرسلة (${outgoing.length})</div>`;
+        html += outgoing.map(r => {
+          const u = r.user || { name: r.to, username: '' };
+          return `
+            <div class="request-item" data-request-id="${esc(r.id)}">
+              <div class="info" data-profile-uid="${esc(r.to)}">
+                ${avatarHTML(u, 'avatar-md')}
+                <div style="flex:1; min-width:0; margin-right:12px; text-align:right;">
+                  <div class="name">${esc(u.name)}</div>
+                  <div class="username-tag">@${esc(u.username || '')}</div>
+                  <div class="time">بانتظار الرد — ${Tawasul.ui.formatRelative(r.createdAt)}</div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      listContainer.innerHTML = html;
+    }
+
+    /* ---------- ✏️ دليل المستخدمين ---------- */
+    async function renderUsersList() {
+      listContainer.innerHTML = `<div class="table-loading"><div class="spinner"></div><p>جارٍ التحميل...</p></div>`;
+      await loadUsersDirectory();
+
+      if (state.usersCache.length === 0) {
+        listContainer.innerHTML = `
+          <div class="empty-state">
+            <i class="fas fa-user-slash"></i>
+            <h3>لا يوجد مستخدمون آخرون</h3>
+            <p>كن أول من ينضم!</p>
+          </div>`;
+        return;
+      }
+
+      listContainer.innerHTML = `
+        <div class="section-label"><i class="fas fa-users"></i> ${state.usersCache.length} مستخدم على المنصة</div>
+      ` + state.usersCache.map(u => {
+        const uUid = u.uid;
+        const status = getFriendshipStatus(uUid);
+        const isOnLan = state.lanPeers.some(p => p.uid === uUid);
+        const isOnline = state.onlineUsers.has(uUid);
+
+        let statusTag = '';
+        if (status === 'friends') statusTag = '<span style="color:var(--green); font-size:11px; font-weight:700;">✓ صديق</span>';
+        else if (status === 'pending-out') statusTag = '<span style="color:var(--blue); font-size:11px; font-weight:700;">مُرسل</span>';
+        else if (status === 'pending-in') statusTag = '<span style="color:var(--amber); font-size:11px; font-weight:700;">طلب وارد</span>';
+
+        return `
+          <button class="list-item" data-profile-uid="${esc(uUid)}">
+            <div class="avatar-wrap">
+              ${avatarHTML(u, 'avatar-md')}
+              ${isOnLan ? '<span class="lan-dot"></span>' : isOnline ? '<span class="online-dot"></span>' : ''}
+            </div>
+            <div class="info">
+              <div class="row1">
+                <span class="name">${esc(u.name)}</span>
+                ${statusTag}
+              </div>
+              <div class="row2">
+                <span class="preview">${u.countryFlag || '🌍'} ${esc(u.country || '')}</span>
+                <span class="username-tag">@${esc(u.username)}</span>
+              </div>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    /* ---------- نتائج البحث ---------- */
+    let searchTimer = null;
     async function renderSearchResults(q) {
       if (searchTimer) clearTimeout(searchTimer);
       searchTimer = setTimeout(async () => {
         try {
           const { users } = await Tawasul.get(`/api/users/search?q=${encodeURIComponent(q)}`);
-
           if (users.length === 0) {
             listContainer.innerHTML = `
               <div class="empty-state">
                 <i class="fas fa-user-slash"></i>
                 <h3>لا توجد نتائج</h3>
-                <p>لم نعثر على مستخدم مطابق.</p>
+                <p>لم نعثر على مستخدم مطابق لـ "${esc(q)}".</p>
               </div>`;
             return;
           }
-
           listContainer.innerHTML = users.map(u => {
             const uUid = uidOf(u);
+            const status = getFriendshipStatus(uUid);
             const isOnLan = state.lanPeers.some(p => p.uid === uUid);
             const isOnline = state.onlineUsers.has(uUid);
+
+            let statusTag = '';
+            if (status === 'friends') statusTag = '<span style="color:var(--green); font-size:11px; font-weight:700;">✓ صديق</span>';
+            else if (status === 'pending-out') statusTag = '<span style="color:var(--blue); font-size:11px; font-weight:700;">مُرسل</span>';
+            else if (status === 'pending-in') statusTag = '<span style="color:var(--amber); font-size:11px; font-weight:700;">طلب وارد</span>';
+
             return `
-              <button class="list-item" data-open-uid="${esc(uUid)}">
+              <button class="list-item" data-profile-uid="${esc(uUid)}">
                 <div class="avatar-wrap">
                   ${avatarHTML(u, 'avatar-md')}
                   ${isOnLan ? '<span class="lan-dot"></span>' : isOnline ? '<span class="online-dot"></span>' : ''}
@@ -1356,6 +1599,7 @@
                 <div class="info">
                   <div class="row1">
                     <span class="name">${esc(u.name)}</span>
+                    ${statusTag}
                   </div>
                   <div class="row2">
                     <span class="preview">${esc(u.phone)}</span>
@@ -1364,13 +1608,11 @@
                 </div>
               </button>`;
           }).join('');
-
-        } catch (err) {
-          console.error('[search]', err);
-        }
+        } catch (err) { console.error('[search]', err); }
       }, 250);
     }
 
+    /* ---------- LAN ---------- */
     function renderLanList() {
       if (state.lanPeers.length === 0) {
         listContainer.innerHTML = `
@@ -1381,29 +1623,26 @@
           </div>`;
         return;
       }
-
       listContainer.innerHTML = `
-        <div style="padding:6px 16px 10px; font-size:11px; color:var(--text-muted);">
-          <i class="fas fa-circle" style="color:var(--blue); font-size:6px;"></i>
-          ${state.lanPeers.length} ${state.lanPeers.length === 1 ? 'صديق' : 'أصدقاء'} على نفس الشبكة
-        </div>
+        <div class="section-label"><i class="fas fa-wifi"></i> ${state.lanPeers.length} على نفس الشبكة</div>
       ` + state.lanPeers.map(p => `
-          <button class="list-item" data-open-uid="${esc(p.uid)}">
-            <div class="avatar-wrap">
-              <div class="avatar avatar-md">?</div>
-              <span class="lan-dot"></span>
+        <button class="list-item" data-profile-uid="${esc(p.uid)}">
+          <div class="avatar-wrap">
+            <div class="avatar avatar-md">?</div>
+            <span class="lan-dot"></span>
+          </div>
+          <div class="info">
+            <div class="row1"><span class="name">${esc(p.uid)}</span></div>
+            <div class="row2">
+              <span class="preview" style="color:var(--blue);">
+                <i class="fas fa-wifi" style="font-size:10px;"></i> ${esc(p.ip || '')}
+              </span>
             </div>
-            <div class="info">
-              <div class="row1"><span class="name">${esc(p.uid)}</span></div>
-              <div class="row2">
-                <span class="preview" style="color:var(--blue);">
-                  <i class="fas fa-wifi" style="font-size:10px;"></i> على نفس الشبكة — ${esc(p.ip || '')}
-                </span>
-              </div>
-            </div>
-          </button>`).join('');
+          </div>
+        </button>`).join('');
     }
 
+    /* ---------- الحالات ---------- */
     async function renderStatusList() {
       try {
         const { statuses, myStatuses } = await Tawasul.get('/api/statuses');
@@ -1418,10 +1657,7 @@
           </button>`;
 
         const byUser = {};
-        statuses.forEach(s => {
-          if (!byUser[s.uid]) byUser[s.uid] = [];
-          byUser[s.uid].push(s);
-        });
+        statuses.forEach(s => { if (!byUser[s.uid]) byUser[s.uid] = []; byUser[s.uid].push(s); });
 
         const groups = Object.entries(byUser);
         if (groups.length === 0) {
@@ -1437,7 +1673,7 @@
             const latest = list[0];
             const author = latest.author || { name: uId, username: '' };
             html += `
-              <button class="status-item" data-view-status-uid="${esc(uId)}">
+              <button class="status-item" data-view-status-uid="${esc(uId)}" data-author-uid="${esc(uId)}">
                 <div class="status-ring">${avatarHTML(author, 'avatar-md')}</div>
                 <div class="info">
                   <div class="name">${esc(author.name)}</div>
@@ -1450,19 +1686,38 @@
         listContainer.innerHTML = html;
         const addBtn = document.getElementById('addStatusBtn');
         if (addBtn) addBtn.addEventListener('click', openAddStatusModal);
-      } catch (err) {
-        console.error('[statuses]', err);
-      }
+      } catch (err) { console.error('[statuses]', err); }
     }
 
     /* ============================================================
        7) أحداث القائمة
        ============================================================ */
     listContainer.addEventListener('click', (e) => {
-      const item = e.target.closest('[data-open-uid]');
-      if (item) { openChat(item.dataset.openUid); return; }
+      // أزرار قبول/رفض الطلبات
+      const acceptBtn = e.target.closest('[data-accept-req]');
+      if (acceptBtn) {
+        e.stopPropagation();
+        acceptRequest(acceptBtn.dataset.acceptReq);
+        return;
+      }
+      const rejectBtn = e.target.closest('[data-reject-req]');
+      if (rejectBtn) {
+        e.stopPropagation();
+        rejectRequest(rejectBtn.dataset.rejectReq);
+        return;
+      }
+
+      // فتح محادثة (من قائمة الأصدقاء فقط)
+      const openItem = e.target.closest('[data-open-uid]');
+      if (openItem) { openChat(openItem.dataset.openUid); return; }
+
+      // فتح بروفايل
+      const profileItem = e.target.closest('[data-profile-uid]');
+      if (profileItem) { openUserProfile(profileItem.dataset.profileUid); return; }
+
+      // عرض حالة
       const statusItem = e.target.closest('[data-view-status-uid]');
-      if (statusItem) openStatusViewer(statusItem.dataset.viewStatusUid);
+      if (statusItem) { openStatusViewer(statusItem.dataset.viewStatusUid); }
     });
 
     /* ============================================================
@@ -1479,18 +1734,22 @@
        9) التبويبات
        ============================================================ */
     document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => {
+      tab.addEventListener('click', async () => {
         document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
         state.tab = tab.dataset.tab;
         state.search = ''; searchInput.value = '';
         if (state.lanMode) toggleLan(false);
+
+        if (state.tab === 'requests') await loadRequests();
+        if (state.tab === 'chats') await loadFriends();
+
         renderList();
       });
     });
 
     /* ============================================================
-       10) زر LAN
+       10) LAN
        ============================================================ */
     const lanBtn = document.getElementById('lanBtn');
     const lanBanner = document.getElementById('lanBanner');
@@ -1507,35 +1766,248 @@
       }
       renderList();
     }
-
     lanBtn.addEventListener('click', () => toggleLan(!state.lanMode));
 
     /* ============================================================
-       11) فتح محادثة
+       11) طلبات الصداقة — العمليات
        ============================================================ */
-    function uidOf(user) {
-      return `${user.countryCode}:${user.phone}`;
+    async function sendFriendRequest(toUid) {
+      try {
+        const res = await Tawasul.post('/api/requests', { to: toUid });
+        closeModal('userProfileModal');
+        await Promise.all([loadFriends(), loadRequests()]);
+        renderList();
+        if (res.accepted) {
+          Tawasul.ui.toast('🎉 أصبحتما صديقين!', 'success');
+        } else {
+          Tawasul.ui.toast('تم إرسال طلب الإضافة', 'success');
+        }
+      } catch (err) {
+        Tawasul.ui.toast(err.message, 'error');
+      }
     }
 
+    async function acceptRequest(requestId) {
+      try {
+        await Tawasul.post(`/api/requests/${encodeURIComponent(requestId)}/accept`, {});
+        await Promise.all([loadFriends(), loadRequests()]);
+        renderList();
+        Tawasul.ui.toast('تم قبول الطلب', 'success');
+      } catch (err) {
+        Tawasul.ui.toast(err.message, 'error');
+      }
+    }
+
+    async function rejectRequest(requestId) {
+      try {
+        await Tawasul.post(`/api/requests/${encodeURIComponent(requestId)}/reject`, {});
+        await loadRequests();
+        renderList();
+        Tawasul.ui.toast('تم رفض الطلب', 'info');
+      } catch (err) {
+        Tawasul.ui.toast(err.message, 'error');
+      }
+    }
+
+    async function deleteFriend(otherUid) {
+      if (!confirm('حذف هذه الصداقة؟ سيتم حذف كل الرسائل بينكما ولا يمكن التراجع.')) return;
+      try {
+        await Tawasul.del(`/api/friends/${encodeURIComponent(otherUid)}`);
+        closeModal('userProfileModal');
+        await Promise.all([loadFriends(), loadRequests()]);
+        if (state.currentChat?.uid === otherUid) closeChat();
+        renderList();
+        Tawasul.ui.toast('تم حذف الصداقة', 'success');
+      } catch (err) {
+        Tawasul.ui.toast(err.message, 'error');
+      }
+    }
+
+    /* ============================================================
+       12) بروفايل مستخدم آخر
+       ============================================================ */
+    async function openUserProfile(targetUid) {
+      try {
+        // جلب بيانات المستخدم
+        let user = null;
+        const friend = state.friends.find(f => f.otherUid === targetUid);
+        if (friend) user = friend.otherUser;
+        if (!user) {
+          const { user: fetched } = await Tawasul.get(`/api/users/${encodeURIComponent(targetUid)}`);
+          user = fetched;
+        }
+
+        const status = getFriendshipStatus(targetUid);
+
+        // رأس البروفايل
+        const headerEl = document.getElementById('userProfileHeader');
+        headerEl.innerHTML = `
+          ${avatarHTML(user, 'avatar-xl')}
+          <div class="up-name">${esc(user.name)}</div>
+          <div class="up-username">@${esc(user.username)}</div>
+          <div class="up-meta">
+            <div class="up-country">${user.countryFlag || '🌍'} ${esc(user.country || '')}</div>
+            <div class="up-phone">${esc(user.countryCode || '')} ${esc(user.phone || '')}</div>
+          </div>
+        `;
+
+        // أزرار الإجراءات حسب الحالة
+        let actionsHTML = '';
+
+        if (status === 'friends') {
+          actionsHTML += `
+            <div style="text-align:center; margin-bottom:8px;">
+              <span class="profile-status-badge friends"><i class="fas fa-check-circle"></i> صديق</span>
+            </div>
+            <button class="btn btn-primary btn-block" id="upChatBtn">
+              <i class="fas fa-comments"></i> فتح المحادثة
+            </button>
+            <button class="btn btn-danger btn-block" id="upDeleteBtn">
+              <i class="fas fa-user-minus"></i> حذف الصديق
+            </button>
+          `;
+        } else if (status === 'pending-out') {
+          actionsHTML += `
+            <div style="text-align:center; margin-bottom:8px;">
+              <span class="profile-status-badge pending-out">
+                <i class="fas fa-clock"></i> بانتظار الرد على طلبك
+              </span>
+            </div>
+          `;
+        } else if (status === 'pending-in') {
+          actionsHTML += `
+            <div style="text-align:center; margin-bottom:8px;">
+              <span class="profile-status-badge pending-in">
+                <i class="fas fa-inbox"></i> أرسل لك طلب إضافة
+              </span>
+            </div>
+            <button class="btn btn-primary btn-block" id="upAcceptBtn">
+              <i class="fas fa-check"></i> قبول الطلب
+            </button>
+            <button class="btn btn-ghost btn-block" id="upRejectBtn">
+              <i class="fas fa-xmark"></i> رفض الطلب
+            </button>
+          `;
+        } else {
+          actionsHTML += `
+            <button class="btn btn-primary btn-block" id="upSendReqBtn">
+              <i class="fas fa-user-plus"></i> إرسال طلب إضافة
+            </button>
+          `;
+        }
+
+        // زر الإبلاغ دائماً
+        actionsHTML += `
+          <button class="btn btn-ghost btn-block" id="upReportBtn"
+            style="color:var(--red); border-color:rgba(239,68,68,0.35); margin-top:8px;">
+            <i class="fas fa-flag"></i> إبلاغ عن المستخدم
+          </button>
+        `;
+
+        document.getElementById('userProfileActions').innerHTML = actionsHTML;
+
+        // ربط الأزرار
+        document.getElementById('upSendReqBtn')?.addEventListener('click', () => sendFriendRequest(targetUid));
+        document.getElementById('upChatBtn')?.addEventListener('click', () => {
+          closeModal('userProfileModal');
+          openChat(targetUid);
+        });
+        document.getElementById('upDeleteBtn')?.addEventListener('click', () => deleteFriend(targetUid));
+        document.getElementById('upAcceptBtn')?.addEventListener('click', async () => {
+          const req = state.requests.incoming.find(r => r.from === targetUid);
+          if (req) { await acceptRequest(req.id); closeModal('userProfileModal'); }
+        });
+        document.getElementById('upRejectBtn')?.addEventListener('click', async () => {
+          const req = state.requests.incoming.find(r => r.from === targetUid);
+          if (req) { await rejectRequest(req.id); closeModal('userProfileModal'); }
+        });
+        document.getElementById('upReportBtn')?.addEventListener('click', () => {
+          closeModal('userProfileModal');
+          openReportModal(targetUid);
+        });
+
+        showModal('userProfileModal');
+      } catch (err) {
+        Tawasul.ui.toast(err.message || 'فشل تحميل بيانات المستخدم', 'error');
+      }
+    }
+
+    /* ============================================================
+       13) الإبلاغ
+       ============================================================ */
+    const reportTargetUidInput = document.getElementById('reportTargetUid');
+    const reportReasonText = document.getElementById('reportReasonText');
+    const reportSubmitBtn = document.getElementById('reportSubmitBtn');
+
+    function openReportModal(targetUid) {
+      reportTargetUidInput.value = targetUid;
+      reportReasonText.value = '';
+      document.querySelectorAll('#reportReasons .report-reason').forEach(el => {
+        el.classList.remove('selected');
+        const radio = el.querySelector('input[type="radio"]');
+        if (radio) radio.checked = false;
+      });
+      showModal('reportModal');
+    }
+
+    // تحديث حالة التحديد البصري عند اختيار سبب
+    document.querySelectorAll('#reportReasons .report-reason').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('#reportReasons .report-reason').forEach(x => x.classList.remove('selected'));
+        setTimeout(() => { if (el.querySelector('input').checked) el.classList.add('selected'); }, 0);
+      });
+    });
+
+    reportSubmitBtn.addEventListener('click', async () => {
+      const selected = document.querySelector('#reportReasons input[name="reportReason"]:checked');
+      if (!selected) {
+        Tawasul.ui.toast('اختر سبباً للإبلاغ', 'warning');
+        return;
+      }
+      const reason = selected.value + (reportReasonText.value.trim() ? ' — ' + reportReasonText.value.trim() : '');
+      const targetUid = reportTargetUidInput.value;
+
+      reportSubmitBtn.disabled = true;
+      reportSubmitBtn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الإرسال...';
+
+      try {
+        const res = await Tawasul.post('/api/reports', { targetUid, reason });
+        closeModal('reportModal');
+        if (res.banned) {
+          Tawasul.ui.toast('✅ تم حظر المستخدم نهائياً بعد تجاوز حد البلاغات', 'success', 4000);
+          await Promise.all([loadFriends(), loadRequests()]);
+          if (state.currentChat?.uid === targetUid) closeChat();
+          renderList();
+        } else {
+          Tawasul.ui.toast(`✅ تم إرسال البلاغ (${res.reportCount}/50)`, 'success');
+        }
+      } catch (err) {
+        Tawasul.ui.toast(err.message, 'error');
+      } finally {
+        reportSubmitBtn.disabled = false;
+        reportSubmitBtn.innerHTML = '<i class="fas fa-flag"></i> إرسال البلاغ';
+      }
+    });
+
+    /* ============================================================
+       14) فتح محادثة
+       ============================================================ */
     async function openChat(partnerUid) {
       if (!partnerUid) return;
+
+      // ✏️ تحقق من الصداقة قبل الفتح
+      if (!state.friends.some(f => f.otherUid === partnerUid)) {
+        Tawasul.ui.toast('يجب أن تكونا صديقين لبدء المحادثة', 'warning');
+        return;
+      }
 
       try {
         const { messages } = await Tawasul.get(`/api/messages/${encodeURIComponent(partnerUid)}`);
         state.currentChatMessages = messages;
         state.currentChat = { uid: partnerUid, user: null };
 
-        const conv = conversationsCache.find(c => c.otherUid === partnerUid);
-        if (conv) {
-          state.currentChat.user = conv.otherUser;
-        } else {
-          try {
-            const { user } = await Tawasul.get(`/api/users/${encodeURIComponent(partnerUid)}`);
-            state.currentChat.user = user;
-          } catch {
-            state.currentChat.user = { name: partnerUid, username: '' };
-          }
-        }
+        const friend = state.friends.find(f => f.otherUid === partnerUid);
+        state.currentChat.user = friend ? friend.otherUser : { name: partnerUid, username: '' };
 
         document.getElementById('emptyChat').style.display = 'none';
         document.getElementById('chatView').hidden = false;
@@ -1544,17 +2016,24 @@
         renderMessages();
         updateChatHeaderStatus();
 
-        /* ✏️ استخدام isMobileLayout بدل 820 */
         if (isMobileLayout()) {
           document.getElementById('sidebar').classList.add('hidden');
           document.getElementById('chatArea').classList.add('active');
         }
 
         renderList();
-
       } catch (err) {
         Tawasul.ui.toast(err.message, 'error');
       }
+    }
+
+    function closeChat() {
+      document.getElementById('sidebar').classList.remove('hidden');
+      document.getElementById('chatArea').classList.remove('active');
+      state.currentChat = null;
+      state.currentChatMessages = [];
+      document.getElementById('chatView').hidden = true;
+      document.getElementById('emptyChat').style.display = 'flex';
     }
 
     function updateChatHeader() {
@@ -1572,17 +2051,13 @@
       const isOnLan = state.lanPeers.some(p => p.uid === state.currentChat.uid);
       const isOnline = state.onlineUsers.has(state.currentChat.uid);
 
-      if (isOnLan) {
-        sub.innerHTML = `<span class="lan-tag"><i class="fas fa-wifi"></i> على نفس الشبكة</span>`;
-      } else if (isOnline) {
-        sub.innerHTML = `<span class="online-tag"><i class="fas fa-circle" style="font-size:7px;"></i> متصل الآن</span>`;
-      } else {
-        sub.innerHTML = `<span>@${esc(state.currentChat.user.username || '')}</span>`;
-      }
+      if (isOnLan) sub.innerHTML = `<span class="lan-tag"><i class="fas fa-wifi"></i> على نفس الشبكة</span>`;
+      else if (isOnline) sub.innerHTML = `<span class="online-tag"><i class="fas fa-circle" style="font-size:7px;"></i> متصل الآن</span>`;
+      else sub.innerHTML = `<span>@${esc(state.currentChat.user.username || '')}</span>`;
     }
 
     /* ============================================================
-       12) عرض الرسائل
+       15) عرض الرسائل
        ============================================================ */
     const messagesArea = document.getElementById('messagesArea');
 
@@ -1615,28 +2090,18 @@
           </div>`;
       }).join('');
 
-      requestAnimationFrame(() => {
-        messagesArea.scrollTop = messagesArea.scrollHeight;
-      });
+      requestAnimationFrame(() => { messagesArea.scrollTop = messagesArea.scrollHeight; });
     }
 
     function renderBubbleContent(m) {
-      if (m.type === 'text') {
-        return esc(m.text || '').replace(/\n/g, '<br>');
-      }
-      if (m.type === 'image') {
-        return `<img src="${esc(m.file)}" alt="صورة" class="msg-image" onclick="openLightbox('image', '${esc(m.file)}')">`;
-      }
-      if (m.type === 'video') {
-        return `<video src="${esc(m.file)}" controls class="msg-image" style="max-width:260px;"></video>`;
-      }
-      if (m.type === 'audio') {
-        return `
-          <div class="msg-audio">
-            <audio src="${esc(m.file)}" controls preload="metadata"></audio>
-            ${m.duration ? `<div class="audio-duration"><i class="fas fa-clock"></i> ${Tawasul.ui.formatDuration(m.duration)}</div>` : ''}
-          </div>`;
-      }
+      if (m.type === 'text') return esc(m.text || '').replace(/\n/g, '<br>');
+      if (m.type === 'image') return `<img src="${esc(m.file)}" alt="صورة" class="msg-image" onclick="openLightbox('image', '${esc(m.file)}')">`;
+      if (m.type === 'video') return `<video src="${esc(m.file)}" controls class="msg-image" style="max-width:260px;"></video>`;
+      if (m.type === 'audio') return `
+        <div class="msg-audio">
+          <audio src="${esc(m.file)}" controls preload="metadata"></audio>
+          ${m.duration ? `<div class="audio-duration"><i class="fas fa-clock"></i> ${Tawasul.ui.formatDuration(m.duration)}</div>` : ''}
+        </div>`;
       return `
         <div class="msg-file">
           <i class="fas fa-file"></i>
@@ -1648,7 +2113,7 @@
     }
 
     /* ============================================================
-       13) إرسال رسالة نصية
+       16) إرسال نص
        ============================================================ */
     const messageInput = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
@@ -1656,30 +2121,16 @@
     function sendTextMessage() {
       const text = messageInput.value.trim();
       if (!text || !state.currentChat) return;
-
       if (isDictating) stopDictation();
-
-      const ok = Tawasul.socket.emit('message:send', {
-        to: state.currentChat.uid,
-        type: 'text',
-        text
-      });
-      if (!ok) {
-        Tawasul.ui.toast('غير متصل بالخادم', 'error');
-        return;
-      }
-      messageInput.value = '';
-      messageInput.focus();
-
+      const ok = Tawasul.socket.emit('message:send', { to: state.currentChat.uid, type: 'text', text });
+      if (!ok) { Tawasul.ui.toast('غير متصل بالخادم', 'error'); return; }
+      messageInput.value = ''; messageInput.focus();
       Tawasul.socket.emit('typing:stop', { to: state.currentChat.uid });
     }
 
     sendBtn.addEventListener('click', sendTextMessage);
     messageInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendTextMessage();
-      }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendTextMessage(); }
     });
 
     let typingTimeout = null;
@@ -1697,54 +2148,38 @@
       el.textContent = `${state.currentChat.user.name} يكتب...`;
       el.classList.add('show');
     }
-    function hideTyping() {
-      document.getElementById('typingIndicator').classList.remove('show');
-    }
+    function hideTyping() { document.getElementById('typingIndicator').classList.remove('show'); }
 
     /* ============================================================
-       14) إرفاق ملف
+       17) إرفاق ملف
        ============================================================ */
     const fileInput = document.getElementById('fileInput');
-
     document.getElementById('attachBtn').addEventListener('click', () => fileInput.click());
 
     fileInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file || !state.currentChat) return;
-
       if (file.size > 10 * 1024 * 1024) {
         Tawasul.ui.toast('حجم الملف يتجاوز 10 ميجابايت', 'error');
-        fileInput.value = '';
-        return;
+        fileInput.value = ''; return;
       }
-
       Tawasul.ui.toast('جارٍ الرفع...', 'info', 2000);
-
       try {
         const upload = await Tawasul.uploadFile(file);
         let type = 'file';
         if (file.type.startsWith('image/')) type = 'image';
         else if (file.type.startsWith('video/')) type = 'video';
         else if (file.type.startsWith('audio/')) type = 'audio';
-
         Tawasul.socket.emit('message:send', {
-          to: state.currentChat.uid,
-          type,
-          file: upload.url,
-          fileName: file.name,
-          fileSize: file.size,
-          mime: file.type
+          to: state.currentChat.uid, type,
+          file: upload.url, fileName: file.name, fileSize: file.size, mime: file.type
         });
-
         fileInput.value = '';
-
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
     });
 
     /* ============================================================
-       15) الإملاء الصوتي
+       18) الإملاء الصوتي
        ============================================================ */
     const dictationBtn = document.getElementById('dictationBtn');
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1752,8 +2187,7 @@
     let isDictating = false;
 
     dictationBtn.addEventListener('click', () => {
-      if (isDictating) stopDictation();
-      else startDictation();
+      if (isDictating) stopDictation(); else startDictation();
     });
 
     function startDictation() {
@@ -1761,10 +2195,7 @@
         Tawasul.ui.toast('المتصفح لا يدعم الإملاء الصوتي — جرّب Chrome أو Edge', 'error', 4000);
         return;
       }
-      if (!state.currentChat) {
-        Tawasul.ui.toast('افتح محادثة أولاً', 'warning');
-        return;
-      }
+      if (!state.currentChat) { Tawasul.ui.toast('افتح محادثة أولاً', 'warning'); return; }
 
       recognition = new SpeechRecognition();
       recognition.lang = 'ar-SA';
@@ -1774,31 +2205,18 @@
       const baseText = messageInput.value;
 
       recognition.onresult = (event) => {
-        let finalText = '';
-        let interimText = '';
-
+        let finalText = '', interimText = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalText += transcript + ' ';
-          } else {
-            interimText += transcript;
-          }
+          const t = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += t + ' '; else interimText += t;
         }
-
         messageInput.value = baseText + finalText + interimText;
-        messageInput.scrollTop = messageInput.scrollHeight;
       };
 
       recognition.onerror = (event) => {
-        console.error('[dictation error]', event.error);
-        if (event.error === 'not-allowed') {
-          Tawasul.ui.toast('يرجى السماح باستخدام الميكروفون', 'error');
-        } else if (event.error === 'no-speech') {
-          Tawasul.ui.toast('لم يتم اكتشاف صوت', 'warning');
-        } else if (event.error === 'network') {
-          Tawasul.ui.toast('الإملاء يحتاج اتصالاً بالإنترنت', 'error');
-        }
+        if (event.error === 'not-allowed') Tawasul.ui.toast('يرجى السماح باستخدام الميكروفون', 'error');
+        else if (event.error === 'no-speech') Tawasul.ui.toast('لم يتم اكتشاف صوت', 'warning');
+        else if (event.error === 'network') Tawasul.ui.toast('الإملاء يحتاج إنترنت', 'error');
         stopDictation();
       };
 
@@ -1814,22 +2232,18 @@
         dictationBtn.classList.add('active');
         Tawasul.ui.toast('🎙️ بدأ الإملاء — تكلم الآن', 'info', 2000);
       } catch (err) {
-        console.error('[dictation start]', err);
         Tawasul.ui.toast('فشل بدء الإملاء', 'error');
       }
     }
 
     function stopDictation() {
-      if (recognition) {
-        try { recognition.stop(); } catch {}
-        recognition = null;
-      }
+      if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
       isDictating = false;
       dictationBtn.classList.remove('active');
     }
 
     /* ============================================================
-       16) الرسالة الصوتية
+       19) الرسالة الصوتية
        ============================================================ */
     const voiceBtn = document.getElementById('voiceBtn');
     const composer = document.getElementById('composer');
@@ -1838,31 +2252,22 @@
     const recCancel = document.getElementById('recCancel');
     const recStop = document.getElementById('recStop');
 
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let recordingStartTime = null;
-    let recordingTimer = null;
-    let recordingStream = null;
+    let mediaRecorder = null, recordedChunks = [], recordingStartTime = null;
+    let recordingTimer = null, recordingStream = null;
 
     voiceBtn.addEventListener('click', startVoiceRecording);
     recCancel.addEventListener('click', cancelVoiceRecording);
     recStop.addEventListener('click', stopAndSendVoice);
 
     async function startVoiceRecording() {
-      if (!state.currentChat) {
-        Tawasul.ui.toast('افتح محادثة أولاً', 'warning');
-        return;
-      }
+      if (!state.currentChat) { Tawasul.ui.toast('افتح محادثة أولاً', 'warning'); return; }
       if (!navigator.mediaDevices || !window.MediaRecorder) {
-        Tawasul.ui.toast('المتصفح لا يدعم التسجيل الصوتي', 'error');
-        return;
+        Tawasul.ui.toast('المتصفح لا يدعم التسجيل الصوتي', 'error'); return;
       }
-
       if (isDictating) stopDictation();
 
       try {
         recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-
         let mimeType = '';
         if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mimeType = 'audio/webm;codecs=opus';
         else if (MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm';
@@ -1871,16 +2276,10 @@
 
         mediaRecorder = new MediaRecorder(recordingStream, mimeType ? { mimeType } : {});
         recordedChunks = [];
-
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) recordedChunks.push(e.data);
-        };
-
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
         mediaRecorder.start();
         recordingStartTime = Date.now();
-
-        composer.hidden = true;
-        voiceRecorder.hidden = false;
+        composer.hidden = true; voiceRecorder.hidden = false;
         recTime.textContent = '00:00';
 
         recordingTimer = setInterval(() => {
@@ -1888,101 +2287,56 @@
           recTime.textContent = Tawasul.ui.formatDuration(elapsed);
           if (elapsed >= 180) stopAndSendVoice();
         }, 1000);
-
       } catch (err) {
-        if (err.name === 'NotAllowedError') {
-          Tawasul.ui.toast('يرجى السماح باستخدام الميكروفون', 'error');
-        } else if (err.name === 'NotFoundError') {
-          Tawasul.ui.toast('لم يتم العثور على ميكروفون', 'error');
-        } else {
-          Tawasul.ui.toast('فشل بدء التسجيل', 'error');
-        }
+        if (err.name === 'NotAllowedError') Tawasul.ui.toast('يرجى السماح باستخدام الميكروفون', 'error');
+        else if (err.name === 'NotFoundError') Tawasul.ui.toast('لم يتم العثور على ميكروفون', 'error');
+        else Tawasul.ui.toast('فشل بدء التسجيل', 'error');
       }
     }
 
     function cancelVoiceRecording() {
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.onstop = null;
-        mediaRecorder.stop();
+        mediaRecorder.onstop = null; mediaRecorder.stop();
       }
-      if (recordingStream) {
-        recordingStream.getTracks().forEach(t => t.stop());
-        recordingStream = null;
-      }
-      if (recordingTimer) {
-        clearInterval(recordingTimer);
-        recordingTimer = null;
-      }
-      recordedChunks = [];
-      mediaRecorder = null;
-      recordingStartTime = null;
-
-      voiceRecorder.hidden = true;
-      composer.hidden = false;
+      if (recordingStream) { recordingStream.getTracks().forEach(t => t.stop()); recordingStream = null; }
+      if (recordingTimer) { clearInterval(recordingTimer); recordingTimer = null; }
+      recordedChunks = []; mediaRecorder = null; recordingStartTime = null;
+      voiceRecorder.hidden = true; composer.hidden = false;
     }
 
     function stopAndSendVoice() {
-      if (!mediaRecorder || mediaRecorder.state === 'inactive') {
-        cancelVoiceRecording();
-        return;
-      }
-
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') { cancelVoiceRecording(); return; }
       const duration = Math.floor((Date.now() - recordingStartTime) / 1000);
 
       mediaRecorder.onstop = async () => {
         if (recordingTimer) { clearInterval(recordingTimer); recordingTimer = null; }
-        if (recordingStream) {
-          recordingStream.getTracks().forEach(t => t.stop());
-          recordingStream = null;
-        }
-
-        voiceRecorder.hidden = true;
-        composer.hidden = false;
-
-        if (duration < 1) {
-          Tawasul.ui.toast('التسجيل قصير جداً', 'warning');
-          recordedChunks = [];
-          mediaRecorder = null;
-          return;
-        }
+        if (recordingStream) { recordingStream.getTracks().forEach(t => t.stop()); recordingStream = null; }
+        voiceRecorder.hidden = true; composer.hidden = false;
+        if (duration < 1) { Tawasul.ui.toast('التسجيل قصير جداً', 'warning'); recordedChunks = []; mediaRecorder = null; return; }
 
         const mimeType = mediaRecorder.mimeType || 'audio/webm';
         const audioBlob = new Blob(recordedChunks, { type: mimeType });
-
         let ext = 'webm';
         if (mimeType.includes('mp4')) ext = 'm4a';
         else if (mimeType.includes('ogg')) ext = 'ogg';
-        else if (mimeType.includes('webm')) ext = 'webm';
-
         const file = new File([audioBlob], `voice-${Date.now()}.${ext}`, { type: mimeType });
 
         Tawasul.ui.toast('جارٍ الإرسال...', 'info', 2000);
-
         try {
           const upload = await Tawasul.uploadFile(file);
           Tawasul.socket.emit('message:send', {
-            to: state.currentChat.uid,
-            type: 'audio',
-            file: upload.url,
-            fileName: file.name,
-            fileSize: file.size,
-            mime: file.type,
-            duration
+            to: state.currentChat.uid, type: 'audio',
+            file: upload.url, fileName: file.name, fileSize: file.size,
+            mime: file.type, duration
           });
-        } catch (err) {
-          Tawasul.ui.toast(err.message, 'error');
-        }
-
-        recordedChunks = [];
-        mediaRecorder = null;
-        recordingStartTime = null;
+        } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
+        recordedChunks = []; mediaRecorder = null; recordingStartTime = null;
       };
-
       mediaRecorder.stop();
     }
 
     /* ============================================================
-       17) الكاميرا المباشرة
+       20) الكاميرا المباشرة
        ============================================================ */
     const cameraBtn = document.getElementById('cameraBtn');
     const cameraPreview = document.getElementById('cameraPreview');
@@ -1996,9 +2350,7 @@
     const cameraRetakeBtn = document.getElementById('cameraRetakeBtn');
     const cameraSendBtn = document.getElementById('cameraSendBtn');
 
-    let cameraStream = null;
-    let currentFacingMode = 'environment';
-    let capturedBlob = null;
+    let cameraStream = null, currentFacingMode = 'environment', capturedBlob = null;
 
     cameraBtn.addEventListener('click', openCameraModal);
     cameraSwitchBtn.addEventListener('click', switchCameraFacing);
@@ -2007,52 +2359,30 @@
     cameraSendBtn.addEventListener('click', sendCapturedPhoto);
 
     async function openCameraModal() {
-      if (!state.currentChat) {
-        Tawasul.ui.toast('افتح محادثة أولاً', 'warning');
-        return;
-      }
+      if (!state.currentChat) { Tawasul.ui.toast('افتح محادثة أولاً', 'warning'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        Tawasul.ui.toast('المتصفح لا يدعم الكاميرا', 'error');
-        return;
+        Tawasul.ui.toast('المتصفح لا يدعم الكاميرا', 'error'); return;
       }
-
-      cameraPreview.hidden = false;
-      cameraCapture.hidden = true;
-      cameraShootActions.hidden = false;
-      cameraReviewActions.hidden = true;
+      cameraPreview.hidden = false; cameraCapture.hidden = true;
+      cameraShootActions.hidden = false; cameraReviewActions.hidden = true;
       capturedBlob = null;
-
       showModal('cameraModal');
       await startCameraStream();
     }
 
     async function startCameraStream() {
       try {
-        if (cameraStream) {
-          cameraStream.getTracks().forEach(t => t.stop());
-          cameraStream = null;
-        }
-
+        if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
         cameraStream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: currentFacingMode },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
+          video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
-
         cameraPreview.srcObject = cameraStream;
-
       } catch (err) {
         closeModal('cameraModal');
-        if (err.name === 'NotAllowedError') {
-          Tawasul.ui.toast('يرجى السماح باستخدام الكاميرا', 'error');
-        } else if (err.name === 'NotFoundError') {
-          Tawasul.ui.toast('لم يتم العثور على كاميرا', 'error');
-        } else {
-          Tawasul.ui.toast('فشل فتح الكاميرا', 'error');
-        }
+        if (err.name === 'NotAllowedError') Tawasul.ui.toast('يرجى السماح باستخدام الكاميرا', 'error');
+        else if (err.name === 'NotFoundError') Tawasul.ui.toast('لم يتم العثور على كاميرا', 'error');
+        else Tawasul.ui.toast('فشل فتح الكاميرا', 'error');
       }
     }
 
@@ -2063,148 +2393,92 @@
 
     function capturePhoto() {
       if (!cameraStream || !cameraPreview.videoWidth) return;
-
-      const video = cameraPreview;
-      const canvas = cameraCanvas;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-
+      const video = cameraPreview, canvas = cameraCanvas;
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
-
-      if (currentFacingMode === 'user') {
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-      }
-
+      if (currentFacingMode === 'user') { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
       cameraPreviewWrap.classList.add('flash');
       setTimeout(() => cameraPreviewWrap.classList.remove('flash'), 400);
-
       canvas.toBlob((blob) => {
         capturedBlob = blob;
-        const url = URL.createObjectURL(blob);
-        cameraCapture.src = url;
-
-        cameraPreview.hidden = true;
-        cameraCapture.hidden = false;
-        cameraShootActions.hidden = true;
-        cameraReviewActions.hidden = false;
-
-        if (cameraStream) {
-          cameraStream.getTracks().forEach(t => t.stop());
-          cameraStream = null;
-        }
+        cameraCapture.src = URL.createObjectURL(blob);
+        cameraPreview.hidden = true; cameraCapture.hidden = false;
+        cameraShootActions.hidden = true; cameraReviewActions.hidden = false;
+        if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
       }, 'image/jpeg', 0.92);
     }
 
     async function retakePhoto() {
       if (cameraCapture.src && cameraCapture.src.startsWith('blob:')) {
-        URL.revokeObjectURL(cameraCapture.src);
-        cameraCapture.src = '';
+        URL.revokeObjectURL(cameraCapture.src); cameraCapture.src = '';
       }
       capturedBlob = null;
-
-      cameraPreview.hidden = false;
-      cameraCapture.hidden = true;
-      cameraShootActions.hidden = false;
-      cameraReviewActions.hidden = true;
-
+      cameraPreview.hidden = false; cameraCapture.hidden = true;
+      cameraShootActions.hidden = false; cameraReviewActions.hidden = true;
       await startCameraStream();
     }
 
     async function sendCapturedPhoto() {
       if (!capturedBlob || !state.currentChat) return;
-
       cameraSendBtn.disabled = true;
       cameraSendBtn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الإرسال...';
-
       try {
         const file = new File([capturedBlob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
         const upload = await Tawasul.uploadFile(file);
-
         Tawasul.socket.emit('message:send', {
-          to: state.currentChat.uid,
-          type: 'image',
-          file: upload.url,
-          fileName: file.name,
-          fileSize: file.size,
-          mime: 'image/jpeg'
+          to: state.currentChat.uid, type: 'image',
+          file: upload.url, fileName: file.name, fileSize: file.size, mime: 'image/jpeg'
         });
-
         closeModal('cameraModal');
-
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      } finally {
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
+      finally {
         cameraSendBtn.disabled = false;
         cameraSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال الصورة';
       }
     }
 
     function cleanupCamera() {
-      if (cameraStream) {
-        cameraStream.getTracks().forEach(t => t.stop());
-        cameraStream = null;
-      }
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
       if (cameraCapture.src && cameraCapture.src.startsWith('blob:')) {
-        URL.revokeObjectURL(cameraCapture.src);
-        cameraCapture.src = '';
+        URL.revokeObjectURL(cameraCapture.src); cameraCapture.src = '';
       }
       capturedBlob = null;
     }
 
     /* ============================================================
-       18) Lightbox
+       21) Lightbox
        ============================================================ */
     window.openLightbox = function(type, src) {
       const content = document.getElementById('lightboxContent');
-      if (type === 'image') {
-        content.innerHTML = `<img src="${esc(src)}" alt="صورة">`;
-      } else if (type === 'video') {
-        content.innerHTML = `<video src="${esc(src)}" controls autoplay style="width:100%; max-height:85vh;"></video>`;
-      }
+      if (type === 'image') content.innerHTML = `<img src="${esc(src)}" alt="صورة">`;
+      else if (type === 'video') content.innerHTML = `<video src="${esc(src)}" controls autoplay style="width:100%; max-height:85vh;"></video>`;
       document.getElementById('lightbox').classList.add('show');
     };
-
     document.getElementById('lightboxClose').addEventListener('click', () => {
       document.getElementById('lightbox').classList.remove('show');
       document.getElementById('lightboxContent').innerHTML = '';
     });
 
     /* ============================================================
-       19) زر الرجوع
+       22) زر الرجوع
        ============================================================ */
-    document.getElementById('backBtn').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.remove('hidden');
-      document.getElementById('chatArea').classList.remove('active');
-      state.currentChat = null;
-      document.getElementById('chatView').hidden = true;
-      document.getElementById('emptyChat').style.display = 'flex';
-    });
+    document.getElementById('backBtn').addEventListener('click', closeChat);
 
     /* ============================================================
-       20) القائمة المنسدلة
+       23) القائمة المنسدلة
        ============================================================ */
     const menuBtn = document.getElementById('menuBtn');
     const menu = document.getElementById('menu');
 
-    menuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      menu.classList.toggle('show');
-    });
-
+    menuBtn.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('show'); });
     document.addEventListener('click', (e) => {
-      if (!menu.contains(e.target) && e.target !== menuBtn) {
-        menu.classList.remove('show');
-      }
+      if (!menu.contains(e.target) && e.target !== menuBtn) menu.classList.remove('show');
     });
 
     document.getElementById('profileBtn').addEventListener('click', () => {
-      menu.classList.remove('show');
-      openProfileModal();
+      menu.classList.remove('show'); openProfileModal();
     });
-
     document.getElementById('themeBtn').addEventListener('click', () => {
       const cur = document.documentElement.getAttribute('data-theme');
       const next = cur === 'dark' ? 'light' : 'dark';
@@ -2212,14 +2486,12 @@
       localStorage.setItem('tawasul-theme', next);
       menu.classList.remove('show');
     });
-
     document.getElementById('logoutBtn').addEventListener('click', () => {
       if (confirm('هل تريد تسجيل الخروج؟')) {
         Tawasul.auth.logout();
         window.location.href = 'login-v2.html';
       }
     });
-
     document.getElementById('adminBtn').addEventListener('click', () => {
       menu.classList.remove('show');
       document.getElementById('adminPasswordInput').value = '';
@@ -2227,16 +2499,22 @@
       showModal('adminModal');
       setTimeout(() => document.getElementById('adminPasswordInput').focus(), 200);
     });
-
     document.getElementById('myProfile').addEventListener('click', openProfileModal);
 
+    /* ✏️ فتح بروفايل الطرف الآخر من رأس المحادثة */
+    document.getElementById('chatAvatarWrap').addEventListener('click', () => {
+      if (state.currentChat) openUserProfile(state.currentChat.uid);
+    });
+    document.getElementById('chatUserInfo').addEventListener('click', () => {
+      if (state.currentChat) openUserProfile(state.currentChat.uid);
+    });
+
     /* ============================================================
-       21) الملف الشخصي
+       24) الملف الشخصي (لي)
        ============================================================ */
     function openProfileModal() {
       const me = state.me;
       const avatarEl = document.getElementById('profileAvatar');
-      avatarEl.textContent = '';
       avatarEl.innerHTML = '';
       if (me.avatar) {
         avatarEl.innerHTML = `<img src="${esc(me.avatar)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
@@ -2244,11 +2522,9 @@
         const initials = (me.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
         avatarEl.textContent = initials;
       }
-
       document.getElementById('profileName').value = me.name;
       document.getElementById('profileUsername').value = me.username;
       document.getElementById('profilePhone').value = me.countryCode + ' ' + me.phone;
-
       showModal('profileModal');
     }
 
@@ -2259,96 +2535,71 @@
     document.getElementById('avatarInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 500 * 1024) {
-        Tawasul.ui.toast('حجم الصورة يتجاوز 500 كيلوبايت', 'error');
-        return;
-      }
+      if (file.size > 500 * 1024) { Tawasul.ui.toast('حجم الصورة يتجاوز 500 كيلوبايت', 'error'); return; }
       try {
         const upload = await Tawasul.uploadFile(file);
         state._tempAvatar = upload.url;
-
         const avatarEl = document.getElementById('profileAvatar');
         avatarEl.innerHTML = `<img src="${esc(upload.url)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
         avatarEl.style.cursor = 'pointer';
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
     });
 
     document.getElementById('saveProfileBtn').addEventListener('click', async () => {
       const name = document.getElementById('profileName').value.trim();
       const username = document.getElementById('profileUsername').value.trim().toLowerCase();
-
       if (name.length < 2) { Tawasul.ui.toast('الاسم قصير جداً', 'error'); return; }
       if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-        Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error');
-        return;
+        Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error'); return;
       }
-
       try {
         const body = { name, username };
-        if (state._tempAvatar) {
-          body.avatar = state._tempAvatar;
-          delete state._tempAvatar;
-        }
+        if (state._tempAvatar) { body.avatar = state._tempAvatar; delete state._tempAvatar; }
         const { user } = await Tawasul.put('/api/users/me', body);
         state.me = user;
         renderMyProfile();
         closeModal('profileModal');
         Tawasul.ui.toast('تم حفظ التغييرات', 'success');
-
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
     });
 
     /* ============================================================
-       22) المكالمات
+       25) المكالمات
        ============================================================ */
     function startCall(type) {
       if (!state.currentChat) return;
-      Tawasul.call.start(state.currentChat.uid, type).catch(err => {
-        Tawasul.ui.toast(err.message, 'error');
-      });
+      Tawasul.call.start(state.currentChat.uid, type).catch(err => Tawasul.ui.toast(err.message, 'error'));
     }
-
     document.getElementById('voiceCallBtn').addEventListener('click', () => startCall('voice'));
     document.getElementById('videoCallBtn').addEventListener('click', () => startCall('video'));
 
     function showOutgoingCall(toUid, type) {
       let user = state.currentChat?.user || { name: toUid };
       if (state.currentChat?.uid !== toUid) {
-        const conv = conversationsCache.find(c => c.otherUid === toUid);
-        if (conv) user = conv.otherUser;
+        const f = state.friends.find(f => f.otherUid === toUid);
+        if (f) user = f.otherUser;
       }
-
       const avatar = document.getElementById('callAvatar');
       avatar.textContent = (user.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-
       document.getElementById('callName').textContent = user.name;
-      document.getElementById('callStatus').textContent =
-        type === 'video' ? 'جارٍ الاتصال المرئي...' : 'جارٍ الاتصال الصوتي...';
+      document.getElementById('callStatus').textContent = type === 'video' ? 'جارٍ الاتصال المرئي...' : 'جارٍ الاتصال الصوتي...';
       document.getElementById('callTimer').classList.remove('show');
       document.getElementById('callActionsIncoming').style.display = 'none';
       document.getElementById('callActionsActive').style.display = 'flex';
       document.getElementById('callVideos').classList.remove('show');
       document.getElementById('callVideoBtn').style.display = type === 'video' ? 'flex' : 'none';
-
       showModal('callModal');
     }
 
     function showIncomingCall(fromUid, fromName, type) {
       const avatar = document.getElementById('callAvatar');
       avatar.textContent = (fromName || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-
       document.getElementById('callName').textContent = fromName;
-      document.getElementById('callStatus').textContent =
-        type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة';
+      document.getElementById('callStatus').textContent = type === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة';
       document.getElementById('callTimer').classList.remove('show');
       document.getElementById('callActionsIncoming').style.display = 'flex';
       document.getElementById('callActionsActive').style.display = 'none';
       document.getElementById('callVideos').classList.remove('show');
-
       showModal('callModal');
     }
 
@@ -2357,7 +2608,6 @@
       document.getElementById('callTimer').classList.add('show');
       document.getElementById('callActionsIncoming').style.display = 'none';
       document.getElementById('callActionsActive').style.display = 'flex';
-
       state.callStartTime = Date.now();
       if (state.callTimer) clearInterval(state.callTimer);
       state.callTimer = setInterval(() => {
@@ -2376,41 +2626,32 @@
         'ice-failed': 'فشل الاتصال',
         'page-unload': 'انتهت المكالمة'
       };
-      if (reason && reason !== 'ended') {
-        Tawasul.ui.toast(messages[reason] || 'انتهت المكالمة', 'info', 2500);
-      }
+      if (reason && reason !== 'ended') Tawasul.ui.toast(messages[reason] || 'انتهت المكالمة', 'info', 2500);
       closeCallModal();
     }
 
     function closeCallModal() {
       if (state.callTimer) { clearInterval(state.callTimer); state.callTimer = null; }
-      const localVideo = document.getElementById('localVideo');
-      const remoteVideo = document.getElementById('remoteVideo');
-      localVideo.srcObject = null;
-      remoteVideo.srcObject = null;
+      document.getElementById('localVideo').srcObject = null;
+      document.getElementById('remoteVideo').srcObject = null;
       closeModal('callModal');
     }
 
     document.getElementById('callEndBtn').addEventListener('click', () => Tawasul.call.end());
     document.getElementById('callRejectBtn').addEventListener('click', () => Tawasul.call.reject());
-
     document.getElementById('callAcceptBtn').addEventListener('click', async () => {
       try {
         await Tawasul.call.accept();
         document.getElementById('callActionsIncoming').style.display = 'none';
         document.getElementById('callActionsActive').style.display = 'flex';
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
     });
-
     document.getElementById('callMuteBtn').addEventListener('click', function() {
       this.classList.toggle('active');
       const muted = this.classList.contains('active');
       Tawasul.call.mute(muted);
       this.querySelector('i').className = muted ? 'fas fa-microphone-slash' : 'fas fa-microphone';
     });
-
     document.getElementById('callVideoBtn').addEventListener('click', function() {
       this.classList.toggle('active');
       const off = this.classList.contains('active');
@@ -2419,7 +2660,7 @@
     });
 
     /* ============================================================
-       23) الحالات
+       26) الحالات
        ============================================================ */
     function openAddStatusModal() {
       document.getElementById('statusTextInput').value = '';
@@ -2431,75 +2672,49 @@
     document.getElementById('statusImageInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 1024 * 1024) {
-        Tawasul.ui.toast('حجم الصورة يتجاوز 1 ميجابايت', 'error');
-        return;
-      }
+      if (file.size > 1024 * 1024) { Tawasul.ui.toast('حجم الصورة يتجاوز 1 ميجابايت', 'error'); return; }
       try {
         const upload = await Tawasul.uploadFile(file);
         state._tempStatusImage = upload.url;
         Tawasul.ui.toast('تم رفع الصورة', 'success', 1500);
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
     });
 
     document.getElementById('publishStatusBtn').addEventListener('click', async () => {
       const text = document.getElementById('statusTextInput').value.trim();
       const image = state._tempStatusImage;
-
-      if (!text && !image) {
-        Tawasul.ui.toast('اكتب نصاً أو أضف صورة', 'warning');
-        return;
-      }
-
+      if (!text && !image) { Tawasul.ui.toast('اكتب نصاً أو أضف صورة', 'warning'); return; }
       try {
         await Tawasul.post('/api/statuses', { text, image });
         delete state._tempStatusImage;
         closeModal('addStatusModal');
         Tawasul.ui.toast('تم نشر الحالة', 'success');
         if (state.tab === 'statuses') renderStatusList();
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
     });
 
     async function openStatusViewer(partnerUid) {
       try {
         const { statuses } = await Tawasul.get('/api/statuses');
         const list = statuses.filter(s => s.uid === partnerUid).sort((a, b) => a.timestamp - b.timestamp);
-
-        if (list.length === 0) {
-          Tawasul.ui.toast('لا توجد حالات', 'info');
-          return;
-        }
-
+        if (list.length === 0) { Tawasul.ui.toast('لا توجد حالات', 'info'); return; }
         state.statusViewList = list;
         state.statusViewIndex = 0;
         showModal('statusViewerModal');
         renderStatusView();
-
-      } catch (err) {
-        Tawasul.ui.toast(err.message, 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
     }
 
     function renderStatusView() {
       const list = state.statusViewList;
       const idx = state.statusViewIndex;
-      if (idx >= list.length) {
-        closeStatusViewer();
-        return;
-      }
-
+      if (idx >= list.length) { closeStatusViewer(); return; }
       const s = list[idx];
-
       const progressHTML = list.map((_, i) => {
         const width = i < idx ? '100%' : i === idx ? '0%' : '0%';
         return `<div class="status-progress-bar"><div class="fill" data-idx="${i}" style="width:${width}"></div></div>`;
       }).join('');
       document.getElementById('statusProgress').innerHTML = progressHTML;
-
       const author = s.author || { name: s.uid, username: '' };
       document.getElementById('statusContent').innerHTML = `
         <div style="margin-bottom:12px;">${avatarHTML(author, 'avatar-lg')}</div>
@@ -2507,7 +2722,6 @@
         ${s.text ? `<div class="status-text">${esc(s.text)}</div>` : ''}
         ${s.image ? `<img src="${esc(s.image)}" class="status-image" alt="حالة">` : ''}
       `;
-
       const currentBar = document.querySelector(`.status-progress-bar .fill[data-idx="${idx}"]`);
       if (currentBar) {
         let progress = 0;
@@ -2535,13 +2749,12 @@
     });
 
     /* ============================================================
-       24) نوافذ عامة
+       27) نوافذ عامة
        ============================================================ */
     function showModal(id) {
       document.getElementById(id).classList.add('show');
       document.body.style.overflow = 'hidden';
     }
-
     function closeModal(id) {
       if (id === 'cameraModal') cleanupCamera();
       document.getElementById(id).classList.remove('show');
@@ -2551,13 +2764,9 @@
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.close));
     });
-
     document.querySelectorAll('.modal').forEach(modal => {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal(modal.id);
-      });
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(modal.id); });
     });
-
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         document.querySelectorAll('.modal.show').forEach(m => closeModal(m.id));
@@ -2566,12 +2775,11 @@
     });
 
     /* ============================================================
-       25) كلمة سر الإدارة
+       28) كلمة سر الإدارة
        ============================================================ */
     document.getElementById('adminUnlockBtn').addEventListener('click', async () => {
       const pass = document.getElementById('adminPasswordInput').value;
       const errEl = document.getElementById('adminError');
-
       try {
         await Tawasul.post('/api/admin/verify', { password: pass });
         errEl.textContent = '';
@@ -2583,13 +2791,12 @@
         setTimeout(() => { errEl.textContent = ''; }, 2500);
       }
     });
-
     document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') document.getElementById('adminUnlockBtn').click();
     });
 
     /* ============================================================
-       26) بدء التطبيق
+       29) بدء التطبيق
        ============================================================ */
     document.addEventListener('DOMContentLoaded', init);
   </script>
