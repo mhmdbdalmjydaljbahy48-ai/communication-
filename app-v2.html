@@ -201,29 +201,21 @@
       direction: ltr; font-weight: 700;
     }
     .request-item .time { font-size: 11px; color: var(--text-muted); }
-    .request-actions {
-      display: flex; gap: 6px;
-      flex-shrink: 0;
-    }
+    .request-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .req-btn {
       width: 34px; height: 34px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-size: 14px; border: none;
       cursor: pointer; transition: all 0.25s;
     }
-    .req-btn.accept {
-      background: rgba(34, 197, 94, 0.15); color: var(--green);
-    }
+    .req-btn.accept { background: rgba(34, 197, 94, 0.15); color: var(--green); }
     .req-btn.accept:hover { background: var(--green); color: #fff; }
-    .req-btn.reject {
-      background: rgba(239, 68, 68, 0.15); color: var(--red);
-    }
+    .req-btn.reject { background: rgba(239, 68, 68, 0.15); color: var(--red); }
     .req-btn.reject:hover { background: var(--red); color: #fff; }
 
     .section-label {
       padding: 10px 16px 6px;
-      font-size: 11px;
-      font-weight: 800;
+      font-size: 11px; font-weight: 800;
       color: var(--amber);
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -508,6 +500,7 @@
     }
     .rec-stop:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55); }
 
+    /* ===== الكاميرا المباشرة ===== */
     .camera-modal .modal-content { max-width: 560px; }
     .camera-preview {
       position: relative; background: #000;
@@ -518,6 +511,7 @@
       width: 100%; height: 100%; object-fit: cover; display: block;
     }
     .camera-preview video[hidden], .camera-preview img[hidden] { display: none; }
+    #cameraVideoPreview { object-fit: contain; background: #000; }
     .camera-preview.flash::after {
       content: ''; position: absolute; inset: 0;
       background: white; animation: cameraFlash 0.35s ease-out;
@@ -525,11 +519,44 @@
     }
     @keyframes cameraFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 
+    .rec-timer {
+      position: absolute;
+      top: 12px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(239, 68, 68, 0.9);
+      color: #fff;
+      padding: 4px 14px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 800;
+      direction: ltr;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 5;
+    }
+    .rec-timer.show { display: flex; }
+    .rec-timer::before {
+      content: '';
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      animation: recBlink 1s ease-in-out infinite;
+    }
+
     .camera-actions { display: flex; gap: 10px; justify-content: center; align-items: center; }
     .camera-actions[hidden] { display: none; }
     .camera-actions .btn { padding: 12px 20px; font-size: 14px; }
     .camera-actions .btn-primary { flex: 1; }
+    .camera-actions .btn-danger { flex: 1; }
     .camera-actions .btn-ghost { flex: 0 0 auto; }
+
+    .camera-gallery-actions {
+      display: flex; gap: 8px;
+      margin-top: 10px; justify-content: center;
+    }
+    .camera-gallery-actions[hidden] { display: none; }
+    .camera-gallery-actions .btn { flex: 1; padding: 10px 12px; font-size: 12px; }
 
     .status-item {
       display: flex; align-items: center; gap: 12px;
@@ -786,7 +813,6 @@
         <input type="text" id="searchInput" placeholder="ابحث بالاسم، المعرّف، أو الرقم..." autocomplete="off">
       </div>
 
-      <!-- ✏️ تم حذف تبويب "المستخدمون" -->
       <div class="tabs" id="tabs">
         <button class="tab active" data-tab="chats">المحادثات</button>
         <button class="tab" data-tab="requests">
@@ -835,7 +861,7 @@
           <button class="icon-btn" id="attachBtn" title="إرفاق ملف" aria-label="إرفاق ملف">
             <i class="fas fa-paperclip"></i>
           </button>
-          <button class="icon-btn" id="cameraBtn" title="صورة فورية" aria-label="صورة فورية">
+          <button class="icon-btn" id="cameraBtn" title="كاميرا" aria-label="كاميرا">
             <i class="fas fa-camera"></i>
           </button>
           <input type="file" id="fileInput" hidden>
@@ -1001,7 +1027,7 @@
   <div class="modal camera-modal" id="cameraModal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3><i class="fas fa-camera"></i> صورة فورية</h3>
+        <h3><i class="fas fa-camera"></i> كاميرا</h3>
         <button class="modal-close" data-close="cameraModal"><i class="fas fa-xmark"></i></button>
       </div>
 
@@ -1009,11 +1035,16 @@
         <video id="cameraPreview" autoplay playsinline muted></video>
         <canvas id="cameraCanvas" hidden></canvas>
         <img id="cameraCapture" alt="الصورة الملتقطة" hidden>
+        <video id="cameraVideoPreview" controls playsinline hidden></video>
+        <div class="rec-timer" id="cameraRecTimer"></div>
       </div>
 
       <div class="camera-actions" id="cameraShootActions">
         <button class="btn btn-ghost" id="cameraSwitchBtn" title="تبديل الكاميرا">
           <i class="fas fa-camera-rotate"></i>
+        </button>
+        <button class="btn btn-ghost" id="cameraModeBtn" title="تبديل وضع الصورة/الفيديو">
+          <i class="fas fa-video"></i>
         </button>
         <button class="btn btn-primary" id="cameraShootBtn">
           <i class="fas fa-circle-dot"></i> تصوير
@@ -1025,9 +1056,21 @@
           <i class="fas fa-rotate-left"></i> إعادة
         </button>
         <button class="btn btn-primary" id="cameraSendBtn">
-          <i class="fas fa-paper-plane"></i> إرسال الصورة
+          <i class="fas fa-paper-plane"></i> إرسال
         </button>
       </div>
+
+      <div class="camera-gallery-actions" id="cameraGalleryActions">
+        <button class="btn btn-ghost" id="cameraPickImageBtn">
+          <i class="fas fa-image"></i> صورة من الألبوم
+        </button>
+        <button class="btn btn-ghost" id="cameraPickVideoBtn">
+          <i class="fas fa-film"></i> فيديو من الألبوم
+        </button>
+      </div>
+
+      <input type="file" id="cameraImageInput" accept="image/*" hidden>
+      <input type="file" id="cameraVideoInput" accept="video/*" hidden>
     </div>
   </div>
 
@@ -1210,11 +1253,10 @@
       }
     }
 
-    /* ✏️ هل هذا المستخدم هو المدير الرئيسي؟ (لا يُسمح بالإبلاغ عنه) */
     function isMainAdminUser(user) {
       if (!user) return false;
       if (user.isMainAdmin === true) return true;
-      return user.phone === '770712071' && user.countryCode === '+967';
+      return user.phone === '55123457' && user.countryCode === '+966';
     }
 
     /* ============================================================
@@ -1701,7 +1743,7 @@
     });
 
     /* ============================================================
-       9) التبويبات (المحادثات / الطلبات / الحالات فقط)
+       9) التبويبات
        ============================================================ */
     document.querySelectorAll('.tab').forEach(tab => {
       tab.addEventListener('click', async () => {
@@ -1864,7 +1906,6 @@
           `;
         }
 
-        /* ✏️ منع الإبلاغ عن المدير الرئيسي */
         if (!targetIsMainAdmin) {
           actionsHTML += `
             <button class="btn btn-ghost btn-block" id="upReportBtn"
@@ -1910,7 +1951,7 @@
     const reportSubmitBtn = document.getElementById('reportSubmitBtn');
 
     function openReportModal(targetUid) {
-      if (targetUid === '770712071:+967' || targetUid === '+967:770712071') {
+      if (targetUid === '55123457:+966' || targetUid === '+966:55123457') {
         Tawasul.ui.toast('لا يمكن الإبلاغ عن المدير الرئيسي', 'error');
         return;
       }
@@ -2357,36 +2398,105 @@
     }
 
     /* ============================================================
-       20) الكاميرا المباشرة
+       20) الكاميرا المباشرة — صور + فيديو + الألبوم
        ============================================================ */
-    const cameraBtn = document.getElementById('cameraBtn');
-    const cameraPreview = document.getElementById('cameraPreview');
-    const cameraPreviewWrap = document.getElementById('cameraPreviewWrap');
-    const cameraCanvas = document.getElementById('cameraCanvas');
-    const cameraCapture = document.getElementById('cameraCapture');
-    const cameraShootActions = document.getElementById('cameraShootActions');
-    const cameraReviewActions = document.getElementById('cameraReviewActions');
-    const cameraSwitchBtn = document.getElementById('cameraSwitchBtn');
-    const cameraShootBtn = document.getElementById('cameraShootBtn');
-    const cameraRetakeBtn = document.getElementById('cameraRetakeBtn');
-    const cameraSendBtn = document.getElementById('cameraSendBtn');
+    const cameraBtn            = document.getElementById('cameraBtn');
+    const cameraPreview        = document.getElementById('cameraPreview');
+    const cameraPreviewWrap    = document.getElementById('cameraPreviewWrap');
+    const cameraCanvas         = document.getElementById('cameraCanvas');
+    const cameraCapture        = document.getElementById('cameraCapture');
+    const cameraVideoPreview   = document.getElementById('cameraVideoPreview');
+    const cameraRecTimer       = document.getElementById('cameraRecTimer');
+    const cameraShootActions   = document.getElementById('cameraShootActions');
+    const cameraReviewActions  = document.getElementById('cameraReviewActions');
+    const cameraGalleryActions = document.getElementById('cameraGalleryActions');
+    const cameraSwitchBtn      = document.getElementById('cameraSwitchBtn');
+    const cameraModeBtn        = document.getElementById('cameraModeBtn');
+    const cameraShootBtn       = document.getElementById('cameraShootBtn');
+    const cameraRetakeBtn      = document.getElementById('cameraRetakeBtn');
+    const cameraSendBtn        = document.getElementById('cameraSendBtn');
+    const cameraPickImageBtn   = document.getElementById('cameraPickImageBtn');
+    const cameraPickVideoBtn   = document.getElementById('cameraPickVideoBtn');
+    const cameraImageInput     = document.getElementById('cameraImageInput');
+    const cameraVideoInput     = document.getElementById('cameraVideoInput');
 
-    let cameraStream = null, currentFacingMode = 'environment', capturedBlob = null;
+    let cameraStream = null;
+    let currentFacingMode = 'environment';
+    let capturedBlob = null;
+    let capturedType = 'image';
+    let capturedMime = 'image/jpeg';
+    let cameraMode = 'photo';
+
+    let mediaRecorderCam = null;
+    let camRecordedChunks = [];
+    let camRecordingStartTime = null;
+    let camRecTimer = null;
 
     cameraBtn.addEventListener('click', openCameraModal);
-    cameraSwitchBtn.addEventListener('click', switchCameraFacing);
-    cameraShootBtn.addEventListener('click', capturePhoto);
+    cameraSwitchBtn.addEventListener('click', () => {
+      if (mediaRecorderCam && mediaRecorderCam.state === 'recording') return;
+      switchCameraFacing();
+    });
+    cameraModeBtn.addEventListener('click', () => {
+      if (mediaRecorderCam && mediaRecorderCam.state === 'recording') {
+        Tawasul.ui.toast('لا يمكن تبديل الوضع أثناء التسجيل', 'warning');
+        return;
+      }
+      cameraMode = cameraMode === 'photo' ? 'video' : 'photo';
+      updateCameraModeUI();
+    });
+    cameraShootBtn.addEventListener('click', () => {
+      if (cameraMode === 'photo') capturePhoto();
+      else toggleVideoRecording();
+    });
     cameraRetakeBtn.addEventListener('click', retakePhoto);
     cameraSendBtn.addEventListener('click', sendCapturedPhoto);
+
+    cameraPickImageBtn.addEventListener('click', () => cameraImageInput.click());
+    cameraPickVideoBtn.addEventListener('click', () => cameraVideoInput.click());
+
+    function updateCameraModeUI() {
+      const icon = cameraModeBtn.querySelector('i');
+
+      if (mediaRecorderCam && mediaRecorderCam.state === 'recording') {
+        cameraShootBtn.innerHTML = '<i class="fas fa-stop"></i> إيقاف';
+        cameraShootBtn.classList.remove('btn-primary');
+        cameraShootBtn.classList.add('btn-danger');
+        return;
+      }
+
+      if (cameraMode === 'video') {
+        icon.className = 'fas fa-camera';
+        cameraModeBtn.title = 'التبديل لوضع الصور';
+        cameraShootBtn.innerHTML = '<i class="fas fa-circle"></i> تسجيل';
+        cameraShootBtn.classList.remove('btn-primary');
+        cameraShootBtn.classList.add('btn-danger');
+      } else {
+        icon.className = 'fas fa-video';
+        cameraModeBtn.title = 'التبديل لوضع الفيديو';
+        cameraShootBtn.innerHTML = '<i class="fas fa-circle-dot"></i> تصوير';
+        cameraShootBtn.classList.remove('btn-danger');
+        cameraShootBtn.classList.add('btn-primary');
+      }
+    }
 
     async function openCameraModal() {
       if (!state.currentChat) { Tawasul.ui.toast('افتح محادثة أولاً', 'warning'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         Tawasul.ui.toast('المتصفح لا يدعم الكاميرا', 'error'); return;
       }
-      cameraPreview.hidden = false; cameraCapture.hidden = true;
-      cameraShootActions.hidden = false; cameraReviewActions.hidden = true;
+      cameraPreview.hidden = false;
+      cameraCapture.hidden = true;
+      cameraVideoPreview.hidden = true;
+      cameraShootActions.hidden = false;
+      cameraReviewActions.hidden = true;
+      cameraGalleryActions.hidden = false;
+      cameraRecTimer.classList.remove('show');
       capturedBlob = null;
+      capturedType = 'image';
+      capturedMime = 'image/jpeg';
+      cameraMode = 'photo';
+      updateCameraModeUI();
       showModal('cameraModal');
       await startCameraStream();
     }
@@ -2396,12 +2506,12 @@
         if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
         cameraStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
+          audio: true
         });
         cameraPreview.srcObject = cameraStream;
       } catch (err) {
         closeModal('cameraModal');
-        if (err.name === 'NotAllowedError') Tawasul.ui.toast('يرجى السماح باستخدام الكاميرا', 'error');
+        if (err.name === 'NotAllowedError') Tawasul.ui.toast('يرجى السماح باستخدام الكاميرا والميكروفون', 'error');
         else if (err.name === 'NotFoundError') Tawasul.ui.toast('لم يتم العثور على كاميرا', 'error');
         else Tawasul.ui.toast('فشل فتح الكاميرا', 'error');
       }
@@ -2423,20 +2533,124 @@
       setTimeout(() => cameraPreviewWrap.classList.remove('flash'), 400);
       canvas.toBlob((blob) => {
         capturedBlob = blob;
+        capturedType = 'image';
+        capturedMime = 'image/jpeg';
         cameraCapture.src = URL.createObjectURL(blob);
         cameraPreview.hidden = true; cameraCapture.hidden = false;
-        cameraShootActions.hidden = true; cameraReviewActions.hidden = false;
+        cameraVideoPreview.hidden = true;
+        cameraShootActions.hidden = true;
+        cameraReviewActions.hidden = false;
+        cameraGalleryActions.hidden = true;
         if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
       }, 'image/jpeg', 0.92);
+    }
+
+    function toggleVideoRecording() {
+      if (mediaRecorderCam && mediaRecorderCam.state === 'recording') {
+        stopVideoRecording();
+      } else {
+        startVideoRecording();
+      }
+    }
+
+    async function startVideoRecording() {
+      if (!cameraStream) return;
+      if (!window.MediaRecorder) {
+        Tawasul.ui.toast('المتصفح لا يدعم تسجيل الفيديو', 'error');
+        return;
+      }
+      try {
+        let mimeType = '';
+        if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) mimeType = 'video/webm;codecs=vp9,opus';
+        else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) mimeType = 'video/webm;codecs=vp8,opus';
+        else if (MediaRecorder.isTypeSupported('video/webm')) mimeType = 'video/webm';
+        else if (MediaRecorder.isTypeSupported('video/mp4')) mimeType = 'video/mp4';
+
+        mediaRecorderCam = new MediaRecorder(cameraStream, mimeType ? { mimeType } : {});
+        camRecordedChunks = [];
+        mediaRecorderCam.ondataavailable = (e) => { if (e.data.size > 0) camRecordedChunks.push(e.data); };
+        mediaRecorderCam.onstop = handleVideoStop;
+        mediaRecorderCam.start();
+        camRecordingStartTime = Date.now();
+
+        cameraRecTimer.classList.add('show');
+        cameraRecTimer.textContent = '00:00';
+        updateCameraModeUI();
+
+        if (camRecTimer) clearInterval(camRecTimer);
+        camRecTimer = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - camRecordingStartTime) / 1000);
+          cameraRecTimer.textContent = Tawasul.ui.formatDuration(elapsed);
+          if (elapsed >= 60) stopVideoRecording();
+        }, 1000);
+
+      } catch (err) {
+        Tawasul.ui.toast('فشل بدء التسجيل: ' + (err.message || ''), 'error');
+      }
+    }
+
+    function stopVideoRecording() {
+      if (mediaRecorderCam && mediaRecorderCam.state !== 'inactive') {
+        mediaRecorderCam.stop();
+      }
+    }
+
+    function handleVideoStop() {
+      if (camRecTimer) { clearInterval(camRecTimer); camRecTimer = null; }
+      cameraRecTimer.classList.remove('show');
+
+      const mimeType = (mediaRecorderCam && mediaRecorderCam.mimeType) || 'video/webm';
+      mediaRecorderCam = null;
+
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+
+      if (!camRecordedChunks || camRecordedChunks.length === 0) {
+        updateCameraModeUI();
+        return;
+      }
+
+      const blob = new Blob(camRecordedChunks, { type: mimeType });
+      camRecordedChunks = [];
+
+      capturedBlob = blob;
+      capturedType = 'video';
+      capturedMime = mimeType;
+
+      cameraVideoPreview.src = URL.createObjectURL(blob);
+      cameraVideoPreview.hidden = false;
+      cameraPreview.hidden = true;
+      cameraCapture.hidden = true;
+
+      cameraShootActions.hidden = true;
+      cameraReviewActions.hidden = false;
+      cameraGalleryActions.hidden = true;
+
+      cameraMode = 'photo';
+      updateCameraModeUI();
     }
 
     async function retakePhoto() {
       if (cameraCapture.src && cameraCapture.src.startsWith('blob:')) {
         URL.revokeObjectURL(cameraCapture.src); cameraCapture.src = '';
       }
+      if (cameraVideoPreview.src && cameraVideoPreview.src.startsWith('blob:')) {
+        URL.revokeObjectURL(cameraVideoPreview.src); cameraVideoPreview.src = '';
+      }
+      cameraVideoPreview.hidden = true;
+      cameraCapture.hidden = true;
+      cameraPreview.hidden = false;
+
       capturedBlob = null;
-      cameraPreview.hidden = false; cameraCapture.hidden = true;
-      cameraShootActions.hidden = false; cameraReviewActions.hidden = true;
+      capturedType = 'image';
+      capturedMime = 'image/jpeg';
+
+      cameraShootActions.hidden = false;
+      cameraReviewActions.hidden = true;
+      cameraGalleryActions.hidden = false;
+
+      cameraMode = 'photo';
+      updateCameraModeUI();
+
       await startCameraStream();
     }
 
@@ -2445,26 +2659,87 @@
       cameraSendBtn.disabled = true;
       cameraSendBtn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الإرسال...';
       try {
-        const file = new File([capturedBlob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        let file, type;
+        if (capturedType === 'video') {
+          const ext = capturedMime.includes('mp4') ? 'mp4' : 'webm';
+          file = new File([capturedBlob], `video-${Date.now()}.${ext}`, { type: capturedMime });
+          type = 'video';
+        } else {
+          file = new File([capturedBlob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+          type = 'image';
+        }
         const upload = await Tawasul.uploadFile(file);
         Tawasul.socket.emit('message:send', {
-          to: state.currentChat.uid, type: 'image',
-          file: upload.url, fileName: file.name, fileSize: file.size, mime: 'image/jpeg'
+          to: state.currentChat.uid, type,
+          file: upload.url, fileName: file.name, fileSize: file.size, mime: file.type
         });
         closeModal('cameraModal');
       } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
       finally {
         cameraSendBtn.disabled = false;
-        cameraSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال الصورة';
+        cameraSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال';
       }
     }
 
+    cameraImageInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      cameraImageInput.value = '';
+      if (!file || !state.currentChat) return;
+      if (file.size > 10 * 1024 * 1024) {
+        Tawasul.ui.toast('حجم الصورة يتجاوز 10 ميجابايت', 'error'); return;
+      }
+      Tawasul.ui.toast('جارٍ الرفع...', 'info', 2000);
+      try {
+        const upload = await Tawasul.uploadFile(file);
+        Tawasul.socket.emit('message:send', {
+          to: state.currentChat.uid, type: 'image',
+          file: upload.url, fileName: file.name, fileSize: file.size, mime: file.type
+        });
+        closeModal('cameraModal');
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
+    });
+
+    cameraVideoInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      cameraVideoInput.value = '';
+      if (!file || !state.currentChat) return;
+      if (file.size > 10 * 1024 * 1024) {
+        Tawasul.ui.toast('حجم الفيديو يتجاوز 10 ميجابايت', 'error'); return;
+      }
+      Tawasul.ui.toast('جارٍ الرفع...', 'info', 2000);
+      try {
+        const upload = await Tawasul.uploadFile(file);
+        Tawasul.socket.emit('message:send', {
+          to: state.currentChat.uid, type: 'video',
+          file: upload.url, fileName: file.name, fileSize: file.size, mime: file.type
+        });
+        closeModal('cameraModal');
+      } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
+    });
+
     function cleanupCamera() {
+      if (camRecTimer) { clearInterval(camRecTimer); camRecTimer = null; }
+      if (mediaRecorderCam && mediaRecorderCam.state !== 'inactive') {
+        mediaRecorderCam.onstop = null;
+        try { mediaRecorderCam.stop(); } catch {}
+      }
+      mediaRecorderCam = null;
+      camRecordedChunks = [];
+      camRecordingStartTime = null;
+      if (cameraRecTimer) cameraRecTimer.classList.remove('show');
+
       if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
       if (cameraCapture.src && cameraCapture.src.startsWith('blob:')) {
         URL.revokeObjectURL(cameraCapture.src); cameraCapture.src = '';
       }
+      if (cameraVideoPreview.src && cameraVideoPreview.src.startsWith('blob:')) {
+        URL.revokeObjectURL(cameraVideoPreview.src); cameraVideoPreview.src = '';
+      }
+      cameraVideoPreview.hidden = true;
       capturedBlob = null;
+      capturedType = 'image';
+      capturedMime = 'image/jpeg';
+      cameraMode = 'photo';
     }
 
     /* ============================================================
