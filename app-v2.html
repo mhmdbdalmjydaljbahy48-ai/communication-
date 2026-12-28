@@ -23,31 +23,23 @@
       width: 380px;
       background: var(--bg-2);
       border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      position: relative;
+      display: flex; flex-direction: column;
+      flex-shrink: 0; position: relative;
     }
 
     .sidebar-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between;
       padding: 14px 16px;
       border-bottom: 1px solid var(--border);
       position: relative;
     }
 
     .my-profile {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      padding: 4px;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; padding: 4px;
       border-radius: var(--radius-sm);
       transition: background 0.2s;
-      flex: 1;
-      min-width: 0;
+      flex: 1; min-width: 0;
     }
     .my-profile:hover { background: var(--card-hover); }
 
@@ -79,18 +71,13 @@
     .menu.show { opacity: 1; visibility: visible; transform: translateY(0); }
 
     .menu-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      display: flex; align-items: center; gap: 12px;
       padding: 11px 14px;
       border-radius: var(--radius-sm);
-      width: 100%;
-      text-align: right;
-      font-size: 14px;
-      font-weight: 600;
+      width: 100%; text-align: right;
+      font-size: 14px; font-weight: 600;
       color: var(--text);
-      transition: background 0.2s;
-      cursor: pointer;
+      transition: background 0.2s; cursor: pointer;
     }
     .menu-item i { color: var(--amber); font-size: 14px; width: 18px; text-align: center; }
     .menu-item:hover { background: var(--card-hover); }
@@ -109,19 +96,13 @@
       border: 1px solid rgba(59, 130, 246, 0.4);
       border-radius: var(--radius-full);
       color: var(--blue);
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all 0.25s;
-      cursor: pointer;
+      font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; transition: all 0.25s; cursor: pointer;
     }
     .lan-btn:hover { background: rgba(59, 130, 246, 0.2); transform: translateY(-1px); }
     .lan-btn.active {
-      background: var(--blue);
-      color: #fff;
+      background: var(--blue); color: #fff;
       border-color: var(--blue);
       box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
     }
@@ -131,191 +112,125 @@
       padding: 8px 12px;
       background: rgba(59, 130, 246, 0.12);
       border-radius: var(--radius-sm);
-      font-size: 11px;
-      color: var(--blue);
-      display: none;
-      align-items: center;
-      gap: 8px;
+      font-size: 11px; color: var(--blue);
+      display: none; align-items: center; gap: 8px;
     }
     .lan-banner.show { display: flex; }
     .lan-banner strong { direction: ltr; font-weight: 800; }
 
-    .search-wrap {
-      position: relative;
-      margin: 12px 14px;
-    }
+    .search-wrap { position: relative; margin: 12px 14px; }
     .search-wrap i {
-      position: absolute;
-      right: 14px; top: 50%;
+      position: absolute; right: 14px; top: 50%;
       transform: translateY(-50%);
-      color: var(--text-muted);
-      font-size: 13px;
-      pointer-events: none;
+      color: var(--text-muted); font-size: 13px; pointer-events: none;
     }
     .search-wrap input {
-      width: 100%;
-      padding: 11px 40px 11px 14px;
+      width: 100%; padding: 11px 40px 11px 14px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius-full);
-      color: var(--text);
-      font-size: 13px;
+      color: var(--text); font-size: 13px;
       transition: all 0.25s;
     }
     .search-wrap input:focus {
-      outline: none;
-      border-color: var(--amber);
+      outline: none; border-color: var(--amber);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
     }
 
     .tabs {
-      display: flex;
-      margin: 0 14px;
-      gap: 4px;
+      display: flex; margin: 0 14px; gap: 4px;
       border-bottom: 1px solid var(--border);
     }
     .tab {
-      flex: 1;
-      padding: 10px 8px;
-      font-size: 13px;
-      font-weight: 700;
+      flex: 1; padding: 10px 8px;
+      font-size: 13px; font-weight: 700;
       color: var(--text-muted);
       border-bottom: 2px solid transparent;
-      transition: all 0.25s;
-      cursor: pointer;
+      transition: all 0.25s; cursor: pointer;
       background: transparent;
       border-top: none; border-right: none; border-left: none;
     }
-    .tab.active {
-      color: var(--amber);
-      border-bottom-color: var(--amber);
-    }
+    .tab.active { color: var(--amber); border-bottom-color: var(--amber); }
 
-    .list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 0;
-    }
+    .list { flex: 1; overflow-y: auto; padding: 8px 0; }
 
     .list-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 11px 16px;
-      cursor: pointer;
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 16px; cursor: pointer;
       transition: background 0.2s;
-      border: none;
-      background: none;
-      width: 100%;
-      text-align: right;
+      border: none; background: none;
+      width: 100%; text-align: right;
     }
     .list-item:hover { background: var(--card-hover); }
     .list-item.active { background: rgba(245, 158, 11, 0.12); }
 
     .list-item .info { flex: 1; min-width: 0; }
     .list-item .row1 {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 3px;
     }
     .list-item .name {
-      font-size: 14px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 14px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .list-item .time {
-      font-size: 11px;
-      color: var(--text-muted);
-      flex-shrink: 0;
+      font-size: 11px; color: var(--text-muted); flex-shrink: 0;
     }
     .list-item .row2 {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      display: flex; justify-content: space-between; align-items: center;
       gap: 8px;
     }
     .list-item .preview {
-      font-size: 12px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 12px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       flex: 1;
     }
     .list-item .username-tag {
-      font-size: 11px;
-      color: var(--amber);
-      direction: ltr;
-      font-weight: 700;
+      font-size: 11px; color: var(--amber);
+      direction: ltr; font-weight: 700;
     }
 
     .chat-area {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-      position: relative;
-      overflow: hidden;
+      flex: 1; display: flex; flex-direction: column;
+      background: var(--bg); position: relative; overflow: hidden;
     }
     .chat-area::before {
-      content: '';
-      position: absolute; inset: 0;
+      content: ''; position: absolute; inset: 0;
       background:
         radial-gradient(circle at 10% 15%, rgba(245, 158, 11, 0.06), transparent 40%),
         radial-gradient(circle at 90% 85%, rgba(251, 191, 36, 0.04), transparent 40%);
-      pointer-events: none;
-      z-index: 0;
+      pointer-events: none; z-index: 0;
     }
 
     .empty-chat {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 40px;
-      position: relative;
-      z-index: 1;
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 40px;
+      position: relative; z-index: 1;
     }
     .empty-chat .big-icon {
-      width: 90px; height: 90px;
-      border-radius: 50%;
+      width: 90px; height: 90px; border-radius: 50%;
       background: rgba(245, 158, 11, 0.12);
       display: flex; align-items: center; justify-content: center;
-      font-size: 38px;
-      color: var(--amber);
+      font-size: 38px; color: var(--amber);
       margin-bottom: 20px;
     }
     .empty-chat h2 {
-      font-size: 22px;
-      font-weight: 900;
-      margin-bottom: 10px;
+      font-size: 22px; font-weight: 900; margin-bottom: 10px;
     }
     .empty-chat p {
-      font-size: 14px;
-      color: var(--text-muted);
-      max-width: 380px;
-      line-height: 1.9;
+      font-size: 14px; color: var(--text-muted);
+      max-width: 380px; line-height: 1.9;
     }
 
     .chat-view {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      z-index: 1;
-      min-height: 0;
+      flex: 1; display: flex; flex-direction: column;
+      position: relative; z-index: 1; min-height: 0;
     }
     .chat-view[hidden] { display: none; }
 
     .chat-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      display: flex; align-items: center; gap: 12px;
       padding: 12px 20px;
       background: var(--bg-2);
       border-bottom: 1px solid var(--border);
@@ -323,68 +238,38 @@
     }
     .chat-header .back-btn { display: none; }
     .chat-user {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex: 1;
-      min-width: 0;
+      display: flex; align-items: center; gap: 12px;
+      flex: 1; min-width: 0;
     }
     .chat-user .name {
-      font-size: 15px;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 15px; font-weight: 800;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .chat-user .sub {
-      font-size: 12px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      font-size: 12px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 6px;
     }
     .chat-user .lan-tag {
-      color: var(--blue);
-      font-weight: 700;
-      font-size: 11px;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
+      color: var(--blue); font-weight: 700; font-size: 11px;
+      display: inline-flex; align-items: center; gap: 3px;
     }
     .chat-user .online-tag {
-      color: var(--green);
-      font-weight: 700;
-      font-size: 11px;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
+      color: var(--green); font-weight: 700; font-size: 11px;
+      display: inline-flex; align-items: center; gap: 3px;
     }
 
-    .chat-actions {
-      display: flex;
-      gap: 4px;
-    }
-    .chat-actions .icon-btn {
-      color: var(--amber);
-      font-size: 16px;
-    }
-    .chat-actions .icon-btn:hover {
-      background: rgba(245, 158, 11, 0.12);
-    }
+    .chat-actions { display: flex; gap: 4px; }
+    .chat-actions .icon-btn { color: var(--amber); font-size: 16px; }
+    .chat-actions .icon-btn:hover { background: rgba(245, 158, 11, 0.12); }
 
     .messages {
-      flex: 1;
-      overflow-y: auto;
+      flex: 1; overflow-y: auto;
       padding: 20px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      display: flex; flex-direction: column; gap: 8px;
     }
 
     .msg-row {
-      display: flex;
-      gap: 8px;
-      align-items: flex-end;
+      display: flex; gap: 8px; align-items: flex-end;
       max-width: 78%;
       animation: msgIn 0.28s ease;
     }
@@ -396,12 +281,9 @@
     .msg-row.in  { align-self: flex-start; }
 
     .msg-bubble {
-      padding: 9px 14px;
-      border-radius: 16px;
-      font-size: 14px;
-      line-height: 1.7;
-      word-wrap: break-word;
-      word-break: break-word;
+      padding: 9px 14px; border-radius: 16px;
+      font-size: 14px; line-height: 1.7;
+      word-wrap: break-word; word-break: break-word;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       min-width: 60px;
     }
@@ -418,29 +300,21 @@
     }
 
     .msg-time {
-      font-size: 10px;
-      opacity: 0.7;
-      margin-top: 4px;
-      text-align: left;
-      direction: ltr;
+      font-size: 10px; opacity: 0.7;
+      margin-top: 4px; text-align: left; direction: ltr;
     }
     .msg-row.in .msg-time { color: var(--text-muted); }
 
     .msg-image {
-      max-width: 260px;
-      border-radius: 12px;
-      cursor: pointer;
-      margin-bottom: 4px;
+      max-width: 260px; border-radius: 12px;
+      cursor: pointer; margin-bottom: 4px;
     }
 
     .msg-file {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      display: flex; align-items: center; gap: 10px;
       padding: 8px 12px;
       background: rgba(0, 0, 0, 0.15);
-      border-radius: 10px;
-      margin-bottom: 4px;
+      border-radius: 10px; margin-bottom: 4px;
     }
     .msg-row.in .msg-file { background: var(--bg-3); }
     .msg-file i { font-size: 20px; color: var(--amber); }
@@ -451,45 +325,101 @@
     }
     .msg-file .file-size { font-size: 10px; opacity: 0.7; }
 
+    /* 🆕 رسالة صوتية */
+    .msg-audio {
+      display: flex; flex-direction: column; gap: 4px;
+      min-width: 230px;
+    }
+    .msg-audio audio {
+      width: 100%; height: 36px;
+      outline: none; border-radius: 8px;
+    }
+    .msg-audio .audio-duration {
+      font-size: 10px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .msg-row.out .msg-audio .audio-duration { color: rgba(28, 25, 23, 0.65); }
+
     .typing-indicator {
-      font-size: 12px;
-      color: var(--amber);
-      padding: 4px 24px;
-      min-height: 22px;
+      font-size: 12px; color: var(--amber);
+      padding: 4px 24px; min-height: 22px;
       display: none;
     }
     .typing-indicator.show { display: block; }
 
+    /* ============================================================
+       شريط الكتابة (معدّل — مع أزرار جديدة)
+       ============================================================ */
     .composer {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      display: flex; align-items: center; gap: 8px;
       padding: 12px 20px;
       background: var(--bg-2);
       border-top: 1px solid var(--border);
       flex-shrink: 0;
     }
+    .composer[hidden] { display: none; }
     .composer .icon-btn {
       color: var(--text-muted);
       font-size: 16px;
+      width: 42px; height: 42px;
     }
     .composer .icon-btn:hover { color: var(--amber); background: var(--card-hover); }
+    .composer .icon-btn:active { transform: scale(0.95); }
 
-    .composer input[type="text"] {
+    /* حقل النص مع زر الإملاء */
+    .composer-input-wrap {
       flex: 1;
-      padding: 11px 16px;
+      display: flex;
+      align-items: center;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius-full);
-      color: var(--text);
-      font-size: 14px;
+      padding-right: 4px;
       transition: all 0.25s;
+      min-width: 0;
     }
-    .composer input[type="text"]:focus {
-      outline: none;
+    .composer-input-wrap:focus-within {
       border-color: var(--amber);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
     }
+    .composer-input-wrap input {
+      flex: 1;
+      padding: 11px 16px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      min-width: 0;
+    }
+    .composer-input-wrap input:focus { outline: none; }
+
+    .composer-input-wrap .dictation-btn {
+      width: 36px; height: 36px;
+      margin-left: 4px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    /* ✏️ حالة الإملاء النشط */
+    .dictation-btn.active {
+      color: var(--red);
+      background: rgba(239, 68, 68, 0.15);
+      animation: dictPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes dictPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50%      { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    .composer .voice-btn {
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .composer .voice-btn:hover {
+      background: var(--amber);
+      color: #1C1917;
+    }
+
     .composer .send-btn {
       background: linear-gradient(135deg, var(--amber), var(--amber-dark));
       color: #1C1917;
@@ -504,43 +434,162 @@
       box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55);
     }
 
-    .status-item {
+    /* ============================================================
+       🆕 واجهة التسجيل الصوتي
+       ============================================================ */
+    .voice-recorder {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 12px 16px;
+      padding: 12px 20px;
+      background: var(--bg-2);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .voice-recorder[hidden] { display: none; }
+
+    .rec-cancel {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--red);
+      display: flex; align-items: center; justify-content: center;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: all 0.25s;
       border: none;
-      background: none;
-      width: 100%;
-      text-align: right;
+      font-size: 15px;
+    }
+    .rec-cancel:hover { background: rgba(239, 68, 68, 0.25); transform: scale(1.05); }
+
+    .rec-indicator {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--card);
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+    }
+
+    .rec-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: recBlink 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+    @keyframes recBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .rec-time {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--red);
+      direction: ltr;
+      min-width: 50px;
+    }
+
+    .rec-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .rec-stop {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--amber), var(--amber-dark));
+      color: #1C1917;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+      cursor: pointer;
+      transition: all 0.25s;
+      border: none;
+    }
+    .rec-stop:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55); }
+
+    /* ============================================================
+       🆕 نافذة الكاميرا (الصورة الحصرية)
+       ============================================================ */
+    .camera-modal .modal-content {
+      max-width: 560px;
+    }
+    .camera-preview {
+      position: relative;
+      background: #000;
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      margin-bottom: 16px;
+    }
+    .camera-preview video,
+    .camera-preview img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .camera-preview video[hidden],
+    .camera-preview img[hidden] { display: none; }
+
+    .camera-preview.flash::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: white;
+      animation: cameraFlash 0.35s ease-out;
+      pointer-events: none;
+    }
+    @keyframes cameraFlash {
+      0% { opacity: 0; }
+      25% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .camera-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+    .camera-actions[hidden] { display: none; }
+    .camera-actions .btn {
+      padding: 12px 20px;
+      font-size: 14px;
+    }
+    .camera-actions .btn-primary { flex: 1; }
+    .camera-actions .btn-ghost { flex: 0 0 auto; }
+
+    /* Status items */
+    .status-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; cursor: pointer;
+      transition: background 0.2s;
+      border: none; background: none;
+      width: 100%; text-align: right;
     }
     .status-item:hover { background: var(--card-hover); }
 
     .status-ring {
-      padding: 2.5px;
-      border-radius: 50%;
+      padding: 2.5px; border-radius: 50%;
       background: conic-gradient(from 0deg, var(--amber), var(--amber-dark), var(--amber));
       display: flex;
     }
     .status-ring .avatar { border: 2px solid var(--bg-2); }
 
     .status-add-ring {
-      padding: 2.5px;
-      border-radius: 50%;
+      padding: 2.5px; border-radius: 50%;
       background: var(--bg-3);
-      display: flex;
-      position: relative;
+      display: flex; position: relative;
     }
     .status-add-ring::after {
       content: '+';
-      position: absolute;
-      bottom: -2px; left: -2px;
+      position: absolute; bottom: -2px; left: -2px;
       width: 22px; height: 22px;
       background: var(--amber);
-      color: #1C1917;
-      border-radius: 50%;
+      color: #1C1917; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-weight: 900; font-size: 14px;
       border: 2.5px solid var(--bg-2);
@@ -550,11 +599,7 @@
     .status-item .name { font-size: 14px; font-weight: 700; }
     .status-item .meta { font-size: 12px; color: var(--text-muted); }
 
-    .call-modal .modal-content {
-      max-width: 340px;
-      text-align: center;
-    }
-
+    .call-modal .modal-content { max-width: 340px; text-align: center; }
     .call-avatar {
       width: 110px; height: 110px;
       margin: 0 auto 18px;
@@ -578,12 +623,10 @@
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-size: 20px;
-      transition: all 0.25s;
-      cursor: pointer;
+      transition: all 0.25s; cursor: pointer;
     }
     .call-btn.end {
-      background: var(--red);
-      color: #fff;
+      background: var(--red); color: #fff;
       box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
     }
     .call-btn.end:hover { transform: scale(1.08); }
@@ -593,55 +636,35 @@
     .call-btn.accept { background: var(--green); color: #fff; }
 
     .call-timer {
-      font-size: 15px;
-      font-weight: 700;
+      font-size: 15px; font-weight: 700;
       color: var(--amber);
-      direction: ltr;
-      margin-bottom: 20px;
-      display: none;
+      direction: ltr; margin-bottom: 20px; display: none;
     }
     .call-timer.show { display: block; }
 
     .call-videos {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 16px;
-      display: none;
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px; margin-bottom: 16px; display: none;
     }
     .call-videos.show { display: grid; }
 
     .call-video-box {
-      position: relative;
-      background: #000;
+      position: relative; background: #000;
       border-radius: var(--radius-sm);
-      overflow: hidden;
-      aspect-ratio: 4 / 3;
+      overflow: hidden; aspect-ratio: 4 / 3;
     }
-    .call-video-box video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .call-video-box video { width: 100%; height: 100%; object-fit: cover; }
     .call-video-box .label {
-      position: absolute;
-      bottom: 6px; right: 8px;
-      font-size: 10px;
-      background: rgba(0, 0, 0, 0.7);
-      color: #fff;
-      padding: 2px 8px;
-      border-radius: 50px;
+      position: absolute; bottom: 6px; right: 8px;
+      font-size: 10px; background: rgba(0, 0, 0, 0.7);
+      color: #fff; padding: 2px 8px; border-radius: 50px;
     }
 
     .status-viewer-modal .modal-content {
-      max-width: 420px;
-      padding: 0;
-      background: transparent;
-      border: none;
-      box-shadow: none;
+      max-width: 420px; padding: 0;
+      background: transparent; border: none; box-shadow: none;
       position: relative;
     }
-
     .status-viewer-inner {
       background: var(--card);
       border-radius: var(--radius-lg);
@@ -649,107 +672,76 @@
       border: 1px solid var(--border);
       position: relative;
     }
-
     .status-progress {
-      display: flex;
-      gap: 4px;
-      padding: 12px 14px 0;
-      position: absolute;
-      top: 0; right: 0; left: 0;
-      z-index: 3;
+      display: flex; gap: 4px; padding: 12px 14px 0;
+      position: absolute; top: 0; right: 0; left: 0; z-index: 3;
     }
-
     .status-progress-bar {
-      flex: 1;
-      height: 3px;
+      flex: 1; height: 3px;
       background: rgba(255, 255, 255, 0.3);
-      border-radius: 3px;
-      overflow: hidden;
+      border-radius: 3px; overflow: hidden;
     }
-
     .status-progress-bar .fill {
-      height: 100%;
-      background: var(--amber);
-      width: 0%;
-      transition: width 0.1s linear;
+      height: 100%; background: var(--amber);
+      width: 0%; transition: width 0.1s linear;
     }
-
     .status-content {
       padding: 60px 24px 24px;
-      text-align: center;
-      min-height: 320px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      text-align: center; min-height: 320px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
       background: linear-gradient(160deg, rgba(245, 158, 11, 0.15), var(--card) 60%);
     }
-
     .status-content .status-author {
       font-size: 14px; font-weight: 800;
-      color: var(--amber);
-      margin-bottom: 6px;
+      color: var(--amber); margin-bottom: 6px;
     }
     .status-content .status-text {
-      font-size: 17px;
-      font-weight: 600;
-      line-height: 1.8;
-      max-width: 320px;
+      font-size: 17px; font-weight: 600;
+      line-height: 1.8; max-width: 320px;
     }
     .status-content .status-image {
-      max-width: 100%;
-      border-radius: 12px;
-      margin-top: 14px;
-      max-height: 300px;
-      object-fit: contain;
+      max-width: 100%; border-radius: 12px;
+      margin-top: 14px; max-height: 300px; object-fit: contain;
     }
-
     .status-viewer-close {
-      position: absolute;
-      top: 14px; left: 14px;
+      position: absolute; top: 14px; left: 14px;
       width: 36px; height: 36px;
       border-radius: 50%;
       background: rgba(0, 0, 0, 0.5);
       color: #fff;
       display: flex; align-items: center; justify-content: center;
-      z-index: 4;
-      cursor: pointer;
-      border: none;
+      z-index: 4; cursor: pointer; border: none;
     }
 
     .admin-modal .lock-icon {
       width: 60px; height: 60px;
-      margin: 0 auto 16px;
-      border-radius: 50%;
+      margin: 0 auto 16px; border-radius: 50%;
       background: rgba(245, 158, 11, 0.15);
       display: flex; align-items: center; justify-content: center;
-      font-size: 26px;
-      color: var(--amber);
+      font-size: 26px; color: var(--amber);
     }
 
     @media (max-width: 820px) {
       .sidebar {
-        width: 100%;
-        position: absolute;
-        inset: 0;
-        z-index: 10;
-        transition: transform 0.3s;
+        width: 100%; position: absolute; inset: 0;
+        z-index: 10; transition: transform 0.3s;
       }
       .sidebar.hidden { transform: translateX(-100%); }
-
       .chat-area {
-        position: absolute;
-        inset: 0;
-        z-index: 20;
-        transform: translateX(-100%);
+        position: absolute; inset: 0;
+        z-index: 20; transform: translateX(-100%);
         transition: transform 0.3s;
       }
       .chat-area.active { transform: translateX(0); }
-
       .chat-header .back-btn { display: flex; }
       .messages { padding: 16px 12px; }
       .msg-row { max-width: 88%; }
       .composer { padding: 10px 12px; }
+      .composer .icon-btn { width: 38px; height: 38px; font-size: 14px; }
+      .composer .send-btn { width: 40px; height: 40px; }
+      .voice-recorder { padding: 10px 12px; }
+      .rec-stop { width: 46px; height: 46px; }
     }
   </style>
 </head>
@@ -842,13 +834,42 @@
         <div class="messages" id="messagesArea"></div>
         <div class="typing-indicator" id="typingIndicator"></div>
 
-        <div class="composer">
-          <button class="icon-btn" id="attachBtn" aria-label="إرفاق ملف">
+        <!-- ============ شريط الكتابة (معدّل) ============ -->
+        <div class="composer" id="composer">
+          <button class="icon-btn" id="attachBtn" title="إرفاق ملف" aria-label="إرفاق ملف">
             <i class="fas fa-paperclip"></i>
           </button>
+          <button class="icon-btn" id="cameraBtn" title="صورة فورية" aria-label="صورة فورية">
+            <i class="fas fa-camera"></i>
+          </button>
           <input type="file" id="fileInput" hidden>
-          <input type="text" id="messageInput" placeholder="اكتب رسالة..." autocomplete="off">
+
+          <div class="composer-input-wrap">
+            <input type="text" id="messageInput" placeholder="اكتب رسالة..." autocomplete="off">
+            <button class="icon-btn dictation-btn" id="dictationBtn" title="تحويل الكلام إلى نص" aria-label="إملاء صوتي">
+              <i class="fas fa-microphone"></i>
+            </button>
+          </div>
+
+          <button class="icon-btn voice-btn" id="voiceBtn" title="رسالة صوتية" aria-label="تسجيل رسالة صوتية">
+            <i class="fas fa-microphone-lines"></i>
+          </button>
           <button class="icon-btn send-btn" id="sendBtn" aria-label="إرسال">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+
+        <!-- ============ 🆕 واجهة التسجيل الصوتي ============ -->
+        <div class="voice-recorder" id="voiceRecorder" hidden>
+          <button class="rec-cancel" id="recCancel" title="إلغاء التسجيل" aria-label="إلغاء">
+            <i class="fas fa-trash"></i>
+          </button>
+          <div class="rec-indicator">
+            <span class="rec-dot"></span>
+            <span class="rec-time" id="recTime">00:00</span>
+            <span class="rec-hint">جارٍ التسجيل...</span>
+          </div>
+          <button class="rec-stop" id="recStop" title="إيقاف وإرسال" aria-label="إرسال التسجيل">
             <i class="fas fa-paper-plane"></i>
           </button>
         </div>
@@ -888,6 +909,40 @@
       <button class="btn btn-primary btn-block" id="saveProfileBtn">
         <i class="fas fa-floppy-disk"></i> حفظ التغييرات
       </button>
+    </div>
+  </div>
+
+  <!-- ============ 🆕 نافذة الكاميرا (صورة حصرية) ============ -->
+  <div class="modal camera-modal" id="cameraModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fas fa-camera"></i> صورة فورية</h3>
+        <button class="modal-close" data-close="cameraModal"><i class="fas fa-xmark"></i></button>
+      </div>
+
+      <div class="camera-preview" id="cameraPreviewWrap">
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <canvas id="cameraCanvas" hidden></canvas>
+        <img id="cameraCapture" alt="الصورة الملتقطة" hidden>
+      </div>
+
+      <div class="camera-actions" id="cameraShootActions">
+        <button class="btn btn-ghost" id="cameraSwitchBtn" title="تبديل الكاميرا">
+          <i class="fas fa-camera-rotate"></i>
+        </button>
+        <button class="btn btn-primary" id="cameraShootBtn">
+          <i class="fas fa-circle-dot"></i> تصوير
+        </button>
+      </div>
+
+      <div class="camera-actions" id="cameraReviewActions" hidden>
+        <button class="btn btn-ghost" id="cameraRetakeBtn">
+          <i class="fas fa-rotate-left"></i> إعادة
+        </button>
+        <button class="btn btn-primary" id="cameraSendBtn">
+          <i class="fas fa-paper-plane"></i> إرسال الصورة
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1022,7 +1077,7 @@
     };
 
     /* ============================================================
-       2) أدوات مساعدة محلية
+       2) أدوات مساعدة
        ============================================================ */
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -1034,8 +1089,7 @@
       if (user && user.avatar) {
         return `<img src="${esc(user.avatar)}" alt="" class="avatar ${sizeClass}" style="object-fit:cover;">`;
       }
-      const initials = (user?.name || '?')
-        .trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+      const initials = (user?.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
       return `<div class="avatar ${sizeClass}">${esc(initials || '?')}</div>`;
     }
 
@@ -1090,24 +1144,18 @@
     }
 
     /* ============================================================
-       4) تسجيل مستمعي Socket
+       4) Socket listeners
        ============================================================ */
     function registerSocketListeners() {
-
-      Tawasul.on('socket:connected', () => {
-        console.log('✅ متصل بالخادم');
-      });
-
-      Tawasul.on('socket:disconnected', ({ reason }) => {
-        console.warn('❌ انقطع الاتصال:', reason);
-      });
+      Tawasul.on('socket:connected', () => console.log('✅ متصل بالخادم'));
+      Tawasul.on('socket:disconnected', ({ reason }) => console.warn('❌ انقطع الاتصال:', reason));
 
       Tawasul.on('users:online-list', ({ users }) => {
         state.onlineUsers = new Set(users.map(u => u.uid));
         renderList();
       });
 
-      Tawasul.on('user:online', ({ uid, subnet }) => {
+      Tawasul.on('user:online', ({ uid }) => {
         state.onlineUsers.add(uid);
         renderList();
         updateChatHeaderStatus();
@@ -1122,9 +1170,7 @@
       Tawasul.on('lan:peers', ({ peers, mySubnet }) => {
         state.lanPeers = peers;
         state.mySubnet = mySubnet;
-        if (peers.length > 0) {
-          if (state.lanMode) renderList();
-        }
+        if (peers.length > 0 && state.lanMode) renderList();
       });
 
       Tawasul.on('message:new', ({ message, from }) => {
@@ -1146,15 +1192,11 @@
       });
 
       Tawasul.on('typing:start', ({ from }) => {
-        if (state.currentChat && state.currentChat.uid === from) {
-          showTyping();
-        }
+        if (state.currentChat && state.currentChat.uid === from) showTyping();
       });
 
       Tawasul.on('typing:stop', ({ from }) => {
-        if (state.currentChat && state.currentChat.uid === from) {
-          hideTyping();
-        }
+        if (state.currentChat && state.currentChat.uid === from) hideTyping();
       });
 
       Tawasul.on('user:update', ({ uid, name, username, avatar }) => {
@@ -1173,35 +1215,18 @@
         if (state.tab === 'statuses') renderStatusList();
       });
 
-      Tawasul.on('call:incoming', ({ from, fromName, type }) => {
-        showIncomingCall(from, fromName, type);
-      });
-
-      Tawasul.on('call:outgoing', ({ to, type }) => {
-        showOutgoingCall(to, type);
-      });
-
+      Tawasul.on('call:incoming', ({ from, fromName, type }) => showIncomingCall(from, fromName, type));
+      Tawasul.on('call:outgoing', ({ to, type }) => showOutgoingCall(to, type));
       Tawasul.on('call:connecting', () => {
         document.getElementById('callStatus').textContent = 'جارٍ الاتصال...';
       });
-
-      Tawasul.on('call:connected', ({ to, type }) => {
-        onCallConnected();
-      });
-
-      Tawasul.on('call:ended', ({ reason }) => {
-        onCallEnded(reason);
-      });
-
+      Tawasul.on('call:connected', () => onCallConnected());
+      Tawasul.on('call:ended', ({ reason }) => onCallEnded(reason));
       Tawasul.on('call:rejected', () => {
         Tawasul.ui.toast('تم رفض المكالمة', 'warning');
         closeCallModal();
       });
-
-      Tawasul.on('call:no-answer', () => {
-        Tawasul.ui.toast('لا يوجد رد', 'warning');
-      });
-
+      Tawasul.on('call:no-answer', () => Tawasul.ui.toast('لا يوجد رد', 'warning'));
       Tawasul.on('call:failed', ({ error }) => {
         Tawasul.ui.toast(error, 'error');
         closeCallModal();
@@ -1250,7 +1275,6 @@
 
     function renderList() {
       const q = state.search.trim().toLowerCase();
-
       if (q) return renderSearchResults(q);
       if (state.lanMode) return renderLanList();
       if (state.tab === 'chats') return renderChatList();
@@ -1271,11 +1295,12 @@
       listContainer.innerHTML = conversationsCache.map(c => {
         const u = c.otherUser;
         const lm = c.lastMessage;
-        const preview = lm.type === 'text'
-          ? esc(lm.text || '')
-          : lm.type === 'image' ? '📷 صورة'
-          : lm.type === 'video' ? '🎥 فيديو'
-          : '📎 ملف';
+        // ✏️ إضافة نوع audio
+        const preview = lm.type === 'text'  ? esc(lm.text || '')
+                      : lm.type === 'image' ? '📷 صورة'
+                      : lm.type === 'video' ? '🎥 فيديو'
+                      : lm.type === 'audio' ? '🎤 رسالة صوتية'
+                      : '📎 ملف';
 
         const isActive = state.currentChat && state.currentChat.uid === c.otherUid;
         const isOnLan = state.lanPeers.some(p => p.uid === c.otherUid);
@@ -1362,37 +1387,30 @@
           <i class="fas fa-circle" style="color:var(--blue); font-size:6px;"></i>
           ${state.lanPeers.length} ${state.lanPeers.length === 1 ? 'صديق' : 'أصدقاء'} على نفس الشبكة
         </div>
-      ` + state.lanPeers.map(p => {
-        return `
+      ` + state.lanPeers.map(p => `
           <button class="list-item" data-open-uid="${esc(p.uid)}">
             <div class="avatar-wrap">
               <div class="avatar avatar-md">?</div>
               <span class="lan-dot"></span>
             </div>
             <div class="info">
-              <div class="row1">
-                <span class="name">${esc(p.uid)}</span>
-              </div>
+              <div class="row1"><span class="name">${esc(p.uid)}</span></div>
               <div class="row2">
                 <span class="preview" style="color:var(--blue);">
                   <i class="fas fa-wifi" style="font-size:10px;"></i> على نفس الشبكة — ${esc(p.ip || '')}
                 </span>
               </div>
             </div>
-          </button>`;
-      }).join('');
+          </button>`).join('');
     }
 
     async function renderStatusList() {
       try {
         const { statuses, myStatuses } = await Tawasul.get('/api/statuses');
-        const now = Date.now();
 
         let html = `
           <button class="status-item" id="addStatusBtn">
-            <div class="status-add-ring">
-              ${avatarHTML(state.me, 'avatar-md')}
-            </div>
+            <div class="status-add-ring">${avatarHTML(state.me, 'avatar-md')}</div>
             <div class="info">
               <div class="name">حالتي</div>
               <div class="meta">${myStatuses.length > 0 ? myStatuses.length + ' حالة نشطة' : 'اضغط لإضافة حالة'}</div>
@@ -1420,9 +1438,7 @@
             const author = latest.author || { name: uId, username: '' };
             html += `
               <button class="status-item" data-view-status-uid="${esc(uId)}">
-                <div class="status-ring">
-                  ${avatarHTML(author, 'avatar-md')}
-                </div>
+                <div class="status-ring">${avatarHTML(author, 'avatar-md')}</div>
                 <div class="info">
                   <div class="name">${esc(author.name)}</div>
                   <div class="meta">${list.length} ${list.length === 1 ? 'حالة' : 'حالات'} • ${Tawasul.ui.formatRelative(latest.timestamp)}</div>
@@ -1432,10 +1448,8 @@
         }
 
         listContainer.innerHTML = html;
-
         const addBtn = document.getElementById('addStatusBtn');
         if (addBtn) addBtn.addEventListener('click', openAddStatusModal);
-
       } catch (err) {
         console.error('[statuses]', err);
       }
@@ -1447,9 +1461,8 @@
     listContainer.addEventListener('click', (e) => {
       const item = e.target.closest('[data-open-uid]');
       if (item) { openChat(item.dataset.openUid); return; }
-
       const statusItem = e.target.closest('[data-view-status-uid]');
-      if (statusItem) { openStatusViewer(statusItem.dataset.viewStatusUid); }
+      if (statusItem) openStatusViewer(statusItem.dataset.viewStatusUid);
     });
 
     /* ============================================================
@@ -1458,9 +1471,7 @@
     const searchInput = document.getElementById('searchInput');
     searchInput.addEventListener('input', (e) => {
       state.search = e.target.value;
-      if (state.search.trim() && state.lanMode) {
-        toggleLan(false);
-      }
+      if (state.search.trim() && state.lanMode) toggleLan(false);
       renderList();
     });
 
@@ -1472,8 +1483,7 @@
         document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
         state.tab = tab.dataset.tab;
-        state.search = '';
-        searchInput.value = '';
+        state.search = ''; searchInput.value = '';
         if (state.lanMode) toggleLan(false);
         renderList();
       });
@@ -1492,8 +1502,7 @@
       lanBanner.classList.toggle('show', enable);
       lanBtnText.textContent = enable ? 'إيقاف وضع LAN' : 'الاتصال بنفس الشبكة';
       if (enable) {
-        state.search = '';
-        searchInput.value = '';
+        state.search = ''; searchInput.value = '';
         document.getElementById('myLanIp').textContent = state.myLanIp || state.mySubnet || '—';
       }
       renderList();
@@ -1572,7 +1581,7 @@
     }
 
     /* ============================================================
-       12) عرض الرسائل
+       12) عرض الرسائل (مع دعم الصوت)
        ============================================================ */
     const messagesArea = document.getElementById('messagesArea');
 
@@ -1620,6 +1629,14 @@
       if (m.type === 'video') {
         return `<video src="${esc(m.file)}" controls class="msg-image" style="max-width:260px;"></video>`;
       }
+      /* ✏️ رسالة صوتية */
+      if (m.type === 'audio') {
+        return `
+          <div class="msg-audio">
+            <audio src="${esc(m.file)}" controls preload="metadata"></audio>
+            ${m.duration ? `<div class="audio-duration"><i class="fas fa-clock"></i> ${Tawasul.ui.formatDuration(m.duration)}</div>` : ''}
+          </div>`;
+      }
       return `
         <div class="msg-file">
           <i class="fas fa-file"></i>
@@ -1631,7 +1648,7 @@
     }
 
     /* ============================================================
-       13) إرسال رسالة
+       13) إرسال رسالة نصية
        ============================================================ */
     const messageInput = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
@@ -1639,6 +1656,9 @@
     function sendTextMessage() {
       const text = messageInput.value.trim();
       if (!text || !state.currentChat) return;
+
+      // إيقاف الإملاء إن كان نشطاً
+      if (isDictating) stopDictation();
 
       const ok = Tawasul.socket.emit('message:send', {
         to: state.currentChat.uid,
@@ -1664,7 +1684,6 @@
     });
 
     let typingTimeout = null;
-
     messageInput.addEventListener('input', () => {
       if (!state.currentChat) return;
       Tawasul.socket.emit('typing:start', { to: state.currentChat.uid });
@@ -1707,6 +1726,7 @@
         let type = 'file';
         if (file.type.startsWith('image/')) type = 'image';
         else if (file.type.startsWith('video/')) type = 'video';
+        else if (file.type.startsWith('audio/')) type = 'audio';
 
         Tawasul.socket.emit('message:send', {
           to: state.currentChat.uid,
@@ -1725,7 +1745,433 @@
     });
 
     /* ============================================================
-       15) Lightbox
+       15) 🆕 الإملاء الصوتي (تحويل الكلام إلى نص)
+       ============================================================ */
+    const dictationBtn = document.getElementById('dictationBtn');
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isDictating = false;
+
+    dictationBtn.addEventListener('click', () => {
+      if (isDictating) stopDictation();
+      else startDictation();
+    });
+
+    function startDictation() {
+      if (!SpeechRecognition) {
+        Tawasul.ui.toast('المتصفح لا يدعم الإملاء الصوتي — جرّب Chrome أو Edge', 'error', 4000);
+        return;
+      }
+      if (!state.currentChat) {
+        Tawasul.ui.toast('افتح محادثة أولاً', 'warning');
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ar-SA';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      const baseText = messageInput.value;
+
+      recognition.onresult = (event) => {
+        let finalText = '';
+        let interimText = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalText += transcript + ' ';
+          } else {
+            interimText += transcript;
+          }
+        }
+
+        messageInput.value = baseText + finalText + interimText;
+        messageInput.scrollTop = messageInput.scrollHeight;
+      };
+
+      recognition.onerror = (event) => {
+        console.error('[dictation error]', event.error);
+        if (event.error === 'not-allowed') {
+          Tawasul.ui.toast('يرجى السماح باستخدام الميكروفون', 'error');
+        } else if (event.error === 'no-speech') {
+          Tawasul.ui.toast('لم يتم اكتشاف صوت', 'warning');
+        } else if (event.error === 'network') {
+          Tawasul.ui.toast('الإملاء يحتاج اتصالاً بالإنترنت', 'error');
+        }
+        stopDictation();
+      };
+
+      recognition.onend = () => {
+        isDictating = false;
+        dictationBtn.classList.remove('active');
+        messageInput.focus();
+      };
+
+      try {
+        recognition.start();
+        isDictating = true;
+        dictationBtn.classList.add('active');
+        Tawasul.ui.toast('🎙️ بدأ الإملاء — تكلم الآن', 'info', 2000);
+      } catch (err) {
+        console.error('[dictation start]', err);
+        Tawasul.ui.toast('فشل بدء الإملاء', 'error');
+      }
+    }
+
+    function stopDictation() {
+      if (recognition) {
+        try { recognition.stop(); } catch {}
+        recognition = null;
+      }
+      isDictating = false;
+      dictationBtn.classList.remove('active');
+    }
+
+    /* ============================================================
+       16) 🆕 الرسالة الصوتية (تسجيل وإرسال)
+       ============================================================ */
+    const voiceBtn = document.getElementById('voiceBtn');
+    const composer = document.getElementById('composer');
+    const voiceRecorder = document.getElementById('voiceRecorder');
+    const recTime = document.getElementById('recTime');
+    const recCancel = document.getElementById('recCancel');
+    const recStop = document.getElementById('recStop');
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordingStartTime = null;
+    let recordingTimer = null;
+    let recordingStream = null;
+
+    voiceBtn.addEventListener('click', startVoiceRecording);
+    recCancel.addEventListener('click', cancelVoiceRecording);
+    recStop.addEventListener('click', stopAndSendVoice);
+
+    async function startVoiceRecording() {
+      if (!state.currentChat) {
+        Tawasul.ui.toast('افتح محادثة أولاً', 'warning');
+        return;
+      }
+      if (!navigator.mediaDevices || !window.MediaRecorder) {
+        Tawasul.ui.toast('المتصفح لا يدعم التسجيل الصوتي', 'error');
+        return;
+      }
+
+      // إيقاف الإملاء إن كان نشطاً
+      if (isDictating) stopDictation();
+
+      try {
+        recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        let mimeType = '';
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) mimeType = 'audio/webm;codecs=opus';
+        else if (MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm';
+        else if (MediaRecorder.isTypeSupported('audio/mp4')) mimeType = 'audio/mp4';
+        else if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) mimeType = 'audio/ogg;codecs=opus';
+
+        mediaRecorder = new MediaRecorder(recordingStream, mimeType ? { mimeType } : {});
+        recordedChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.start();
+        recordingStartTime = Date.now();
+
+        // عرض الواجهة
+        composer.hidden = true;
+        voiceRecorder.hidden = false;
+        recTime.textContent = '00:00';
+
+        recordingTimer = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+          recTime.textContent = Tawasul.ui.formatDuration(elapsed);
+
+          // حد أقصى 3 دقائق
+          if (elapsed >= 180) {
+            stopAndSendVoice();
+          }
+        }, 1000);
+
+      } catch (err) {
+        if (err.name === 'NotAllowedError') {
+          Tawasul.ui.toast('يرجى السماح باستخدام الميكروفون', 'error');
+        } else if (err.name === 'NotFoundError') {
+          Tawasul.ui.toast('لم يتم العثور على ميكروفون', 'error');
+        } else {
+          Tawasul.ui.toast('فشل بدء التسجيل', 'error');
+        }
+      }
+    }
+
+    function cancelVoiceRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.onstop = null;
+        mediaRecorder.stop();
+      }
+      if (recordingStream) {
+        recordingStream.getTracks().forEach(t => t.stop());
+        recordingStream = null;
+      }
+      if (recordingTimer) {
+        clearInterval(recordingTimer);
+        recordingTimer = null;
+      }
+      recordedChunks = [];
+      mediaRecorder = null;
+      recordingStartTime = null;
+
+      voiceRecorder.hidden = true;
+      composer.hidden = false;
+    }
+
+    function stopAndSendVoice() {
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+        cancelVoiceRecording();
+        return;
+      }
+
+      const duration = Math.floor((Date.now() - recordingStartTime) / 1000);
+
+      mediaRecorder.onstop = async () => {
+        if (recordingTimer) { clearInterval(recordingTimer); recordingTimer = null; }
+        if (recordingStream) {
+          recordingStream.getTracks().forEach(t => t.stop());
+          recordingStream = null;
+        }
+
+        voiceRecorder.hidden = true;
+        composer.hidden = false;
+
+        if (duration < 1) {
+          Tawasul.ui.toast('التسجيل قصير جداً', 'warning');
+          recordedChunks = [];
+          mediaRecorder = null;
+          return;
+        }
+
+        const mimeType = mediaRecorder.mimeType || 'audio/webm';
+        const audioBlob = new Blob(recordedChunks, { type: mimeType });
+
+        // تحديد الامتداد
+        let ext = 'webm';
+        if (mimeType.includes('mp4')) ext = 'm4a';
+        else if (mimeType.includes('ogg')) ext = 'ogg';
+        else if (mimeType.includes('webm')) ext = 'webm';
+
+        const file = new File([audioBlob], `voice-${Date.now()}.${ext}`, { type: mimeType });
+
+        Tawasul.ui.toast('جارٍ الإرسال...', 'info', 2000);
+
+        try {
+          const upload = await Tawasul.uploadFile(file);
+          Tawasul.socket.emit('message:send', {
+            to: state.currentChat.uid,
+            type: 'audio',
+            file: upload.url,
+            fileName: file.name,
+            fileSize: file.size,
+            mime: file.type,
+            duration
+          });
+        } catch (err) {
+          Tawasul.ui.toast(err.message, 'error');
+        }
+
+        recordedChunks = [];
+        mediaRecorder = null;
+        recordingStartTime = null;
+      };
+
+      mediaRecorder.stop();
+    }
+
+    /* ============================================================
+       17) 🆕 الصورة الحصرية (الكاميرا المباشرة)
+       ============================================================ */
+    const cameraBtn = document.getElementById('cameraBtn');
+    const cameraModal = document.getElementById('cameraModal');
+    const cameraPreview = document.getElementById('cameraPreview');
+    const cameraPreviewWrap = document.getElementById('cameraPreviewWrap');
+    const cameraCanvas = document.getElementById('cameraCanvas');
+    const cameraCapture = document.getElementById('cameraCapture');
+    const cameraShootActions = document.getElementById('cameraShootActions');
+    const cameraReviewActions = document.getElementById('cameraReviewActions');
+    const cameraSwitchBtn = document.getElementById('cameraSwitchBtn');
+    const cameraShootBtn = document.getElementById('cameraShootBtn');
+    const cameraRetakeBtn = document.getElementById('cameraRetakeBtn');
+    const cameraSendBtn = document.getElementById('cameraSendBtn');
+
+    let cameraStream = null;
+    let currentFacingMode = 'environment';
+    let capturedBlob = null;
+
+    cameraBtn.addEventListener('click', openCameraModal);
+    cameraSwitchBtn.addEventListener('click', switchCameraFacing);
+    cameraShootBtn.addEventListener('click', capturePhoto);
+    cameraRetakeBtn.addEventListener('click', retakePhoto);
+    cameraSendBtn.addEventListener('click', sendCapturedPhoto);
+
+    async function openCameraModal() {
+      if (!state.currentChat) {
+        Tawasul.ui.toast('افتح محادثة أولاً', 'warning');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        Tawasul.ui.toast('المتصفح لا يدعم الكاميرا', 'error');
+        return;
+      }
+
+      // Reset UI
+      cameraPreview.hidden = false;
+      cameraCapture.hidden = true;
+      cameraShootActions.hidden = false;
+      cameraReviewActions.hidden = true;
+      capturedBlob = null;
+
+      showModal('cameraModal');
+
+      await startCameraStream();
+    }
+
+    async function startCameraStream() {
+      try {
+        // إيقاف أي stream سابق
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+          cameraStream = null;
+        }
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: currentFacingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        cameraPreview.srcObject = cameraStream;
+
+      } catch (err) {
+        closeModal('cameraModal');
+        if (err.name === 'NotAllowedError') {
+          Tawasul.ui.toast('يرجى السماح باستخدام الكاميرا', 'error');
+        } else if (err.name === 'NotFoundError') {
+          Tawasul.ui.toast('لم يتم العثور على كاميرا', 'error');
+        } else {
+          Tawasul.ui.toast('فشل فتح الكاميرا', 'error');
+        }
+      }
+    }
+
+    async function switchCameraFacing() {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      await startCameraStream();
+    }
+
+    function capturePhoto() {
+      if (!cameraStream || !cameraPreview.videoWidth) return;
+
+      const video = cameraPreview;
+      const canvas = cameraCanvas;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      const ctx = canvas.getContext('2d');
+
+      // عكس الصورة للكاميرا الأمامية
+      if (currentFacingMode === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      // تأثير الفلاش
+      cameraPreviewWrap.classList.add('flash');
+      setTimeout(() => cameraPreviewWrap.classList.remove('flash'), 400);
+
+      canvas.toBlob((blob) => {
+        capturedBlob = blob;
+        const url = URL.createObjectURL(blob);
+        cameraCapture.src = url;
+
+        cameraPreview.hidden = true;
+        cameraCapture.hidden = false;
+        cameraShootActions.hidden = true;
+        cameraReviewActions.hidden = false;
+
+        // إيقاف الكاميرا
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+          cameraStream = null;
+        }
+      }, 'image/jpeg', 0.92);
+    }
+
+    async function retakePhoto() {
+      // إلغاء المعاينة
+      if (cameraCapture.src && cameraCapture.src.startsWith('blob:')) {
+        URL.revokeObjectURL(cameraCapture.src);
+        cameraCapture.src = '';
+      }
+      capturedBlob = null;
+
+      cameraPreview.hidden = false;
+      cameraCapture.hidden = true;
+      cameraShootActions.hidden = false;
+      cameraReviewActions.hidden = true;
+
+      await startCameraStream();
+    }
+
+    async function sendCapturedPhoto() {
+      if (!capturedBlob || !state.currentChat) return;
+
+      cameraSendBtn.disabled = true;
+      cameraSendBtn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الإرسال...';
+
+      try {
+        const file = new File([capturedBlob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        const upload = await Tawasul.uploadFile(file);
+
+        Tawasul.socket.emit('message:send', {
+          to: state.currentChat.uid,
+          type: 'image',
+          file: upload.url,
+          fileName: file.name,
+          fileSize: file.size,
+          mime: 'image/jpeg'
+        });
+
+        closeModal('cameraModal');
+
+      } catch (err) {
+        Tawasul.ui.toast(err.message, 'error');
+      } finally {
+        cameraSendBtn.disabled = false;
+        cameraSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> إرسال الصورة';
+      }
+    }
+
+    function cleanupCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      if (cameraCapture.src && cameraCapture.src.startsWith('blob:')) {
+        URL.revokeObjectURL(cameraCapture.src);
+        cameraCapture.src = '';
+      }
+      capturedBlob = null;
+    }
+
+    /* ============================================================
+       18) Lightbox
        ============================================================ */
     window.openLightbox = function(type, src) {
       const content = document.getElementById('lightboxContent');
@@ -1743,7 +2189,7 @@
     });
 
     /* ============================================================
-       16) زر الرجوع (الجوال)
+       19) زر الرجوع (الجوال)
        ============================================================ */
     document.getElementById('backBtn').addEventListener('click', () => {
       document.getElementById('sidebar').classList.remove('hidden');
@@ -1754,7 +2200,7 @@
     });
 
     /* ============================================================
-       17) القائمة المنسدلة
+       20) القائمة المنسدلة
        ============================================================ */
     const menuBtn = document.getElementById('menuBtn');
     const menu = document.getElementById('menu');
@@ -1783,7 +2229,6 @@
       menu.classList.remove('show');
     });
 
-    /* ✏️ معدّلة: التحويل إلى login-v2.html */
     document.getElementById('logoutBtn').addEventListener('click', () => {
       if (confirm('هل تريد تسجيل الخروج؟')) {
         Tawasul.auth.logout();
@@ -1802,7 +2247,7 @@
     document.getElementById('myProfile').addEventListener('click', openProfileModal);
 
     /* ============================================================
-       18) الملف الشخصي
+       21) الملف الشخصي
        ============================================================ */
     function openProfileModal() {
       const me = state.me;
@@ -1874,11 +2319,10 @@
     });
 
     /* ============================================================
-       19) المكالمات
+       22) المكالمات
        ============================================================ */
     function startCall(type) {
       if (!state.currentChat) return;
-
       Tawasul.call.start(state.currentChat.uid, type).catch(err => {
         Tawasul.ui.toast(err.message, 'error');
       });
@@ -1955,25 +2399,16 @@
     }
 
     function closeCallModal() {
-      if (state.callTimer) {
-        clearInterval(state.callTimer);
-        state.callTimer = null;
-      }
+      if (state.callTimer) { clearInterval(state.callTimer); state.callTimer = null; }
       const localVideo = document.getElementById('localVideo');
       const remoteVideo = document.getElementById('remoteVideo');
       localVideo.srcObject = null;
       remoteVideo.srcObject = null;
-
       closeModal('callModal');
     }
 
-    document.getElementById('callEndBtn').addEventListener('click', () => {
-      Tawasul.call.end();
-    });
-
-    document.getElementById('callRejectBtn').addEventListener('click', () => {
-      Tawasul.call.reject();
-    });
+    document.getElementById('callEndBtn').addEventListener('click', () => Tawasul.call.end());
+    document.getElementById('callRejectBtn').addEventListener('click', () => Tawasul.call.reject());
 
     document.getElementById('callAcceptBtn').addEventListener('click', async () => {
       try {
@@ -2000,7 +2435,7 @@
     });
 
     /* ============================================================
-       20) الحالات
+       23) الحالات
        ============================================================ */
     function openAddStatusModal() {
       document.getElementById('statusTextInput').value = '';
@@ -2048,9 +2483,7 @@
     async function openStatusViewer(partnerUid) {
       try {
         const { statuses } = await Tawasul.get('/api/statuses');
-        const list = statuses
-          .filter(s => s.uid === partnerUid)
-          .sort((a, b) => a.timestamp - b.timestamp);
+        const list = statuses.filter(s => s.uid === partnerUid).sort((a, b) => a.timestamp - b.timestamp);
 
         if (list.length === 0) {
           Tawasul.ui.toast('لا توجد حالات', 'info');
@@ -2108,10 +2541,7 @@
     }
 
     function closeStatusViewer() {
-      if (state.statusTimer) {
-        clearInterval(state.statusTimer);
-        state.statusTimer = null;
-      }
+      if (state.statusTimer) { clearInterval(state.statusTimer); state.statusTimer = null; }
       closeModal('statusViewerModal');
     }
 
@@ -2121,13 +2551,16 @@
     });
 
     /* ============================================================
-       21) نوافذ عامة
+       24) نوافذ عامة (مع تنظيف الكاميرا)
        ============================================================ */
     function showModal(id) {
       document.getElementById(id).classList.add('show');
       document.body.style.overflow = 'hidden';
     }
+
     function closeModal(id) {
+      // ✏️ تنظيف الكاميرا عند إغلاق نافذتها
+      if (id === 'cameraModal') cleanupCamera();
       document.getElementById(id).classList.remove('show');
       document.body.style.overflow = '';
     }
@@ -2150,9 +2583,8 @@
     });
 
     /* ============================================================
-       22) كلمة سر الإدارة
+       25) كلمة سر الإدارة
        ============================================================ */
-    /* ✏️ معدّلة: التحويل إلى admin-v2.html */
     document.getElementById('adminUnlockBtn').addEventListener('click', async () => {
       const pass = document.getElementById('adminPasswordInput').value;
       const errEl = document.getElementById('adminError');
@@ -2174,7 +2606,7 @@
     });
 
     /* ============================================================
-       23) بدء التطبيق
+       26) بدء التطبيق
        ============================================================ */
     document.addEventListener('DOMContentLoaded', init);
   </script>
