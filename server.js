@@ -17,7 +17,7 @@ const JWT_SECRET     = process.env.JWT_SECRET || 'tawasul-secret-change-me-in-pr
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '770mm712071';
 const ADMIN_PHONE    = '770712071';
 const ADMIN_CODE     = '+967';
-const REPORTS_THRESHOLD = 50; // عدد البلاغات الفريدة لحذف الحساب
+const REPORTS_THRESHOLD = 50;
 
 const DATA_DIR   = path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
@@ -44,7 +44,13 @@ function loadDB() {
     try { if (fs.existsSync(file)) db[key] = JSON.parse(fs.readFileSync(file, 'utf8')); }
     catch (err) { console.error(`⚠️ خطأ في قراءة ${file}:`, err.message); }
   });
-  if (!db.users.find(u => u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE)) {
+
+  // ✏️ لا نُعيد بذر المدير الرئيسي إذا كان رقمه محظوراً
+  const adminBanned = db.bannedPhones.some(
+    b => b.countryCode === ADMIN_CODE && b.phone === ADMIN_PHONE
+  );
+
+  if (!adminBanned && !db.users.find(u => u.phone === ADMIN_PHONE && u.countryCode === ADMIN_CODE)) {
     db.users.push({
       phone: ADMIN_PHONE, countryCode: ADMIN_CODE,
       country: 'اليمن', countryFlag: '🇾🇪',
@@ -116,6 +122,70 @@ function subnet(ip) {
   const parts = clean.split('.');
   if (parts.length === 4) return parts.slice(0, 3).join('.');
   return clean;
+}
+
+/* ✏️ جديدة: نقل كل البيانات من uid قديم إلى uid جديد */
+function migrateUid(oldUid, newUid) {
+  if (!oldUid || !newUid || oldUid === newUid) return;
+
+  // الطلبات (صداقات/طلبات معلقة)
+  db.requests.forEach(r => {
+    if (r.from === oldUid) r.from = newUid;
+    if (r.to   === oldUid) r.to   = newUid;
+  });
+
+  // الحالات
+  db.statuses.forEach(s => { if (s.uid === oldUid) s.uid = newUid; });
+
+  // البلاغات
+  db.reports.forEach(r => {
+    if (r.reporter === oldUid) r.reporter = newUid;
+    if (r.target   === oldUid) r.target   = newUid;
+  });
+
+  // الرسائل: نعيد بناء المفاتيح + نعدّل from
+  const newMessages = {};
+  Object.entries(db.messages).forEach(([key, msgs]) => {
+    const parts = key.split('__').map(p => p === oldUid ? newUid : p).sort();
+    const newKey = parts.join('__');
+    if (!newMessages[newKey]) newMessages[newKey] = [];
+    msgs.forEach(m => {
+      newMessages[newKey].push(m.from === oldUid ? { ...m, from: newUid } : m);
+    });
+  });
+  // دمج وتنقية التكرار
+  Object.keys(newMessages).forEach(k => {
+    newMessages[k].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    const seen = new Set();
+    newMessages[k] = newMessages[k].filter(m => {
+      if (!m.id) return true;
+      if (seen.has(m.id)) return false;
+      seen.add(m.id);
+      return true;
+    });
+  });
+  db.messages = newMessages;
+
+  // المتصلون الآن — انقل المفاتيح
+  if (onlineUsers.has(oldUid)) {
+    const oldSet = onlineUsers.get(oldUid);
+    onlineUsers.delete(oldUid);
+    const existing = onlineUsers.get(newUid) || new Set();
+    oldSet.forEach(sid => existing.add(sid));
+    onlineUsers.set(newUid, existing);
+  }
+
+  // socketInfo (مفتاحه socket.id)
+  socketInfo.forEach(info => { if (info.uid === oldUid) info.uid = newUid; });
+
+  // حدّث socket.uid في كل الجلسات النشطة
+  if (typeof io !== 'undefined' && io.sockets && io.sockets.sockets) {
+    io.sockets.sockets.forEach(sock => {
+      if (sock.uid === oldUid) sock.uid = newUid;
+    });
+  }
+
+  saveDB();
 }
 
 // ==================== 7) Multer ====================
@@ -193,7 +263,6 @@ app.get('/api/health', (req, res) => {
 app.post('/api/auth/check-phone', (req, res) => {
   const { countryCode, phone } = req.body || {};
   if (!countryCode || !phone) return res.status(400).json({ error: 'countryCode و phone مطلوبان' });
-  // ✏️ إذا كان الرقم محظوراً — نبلّغ بأنه موجود (لمنع التسجيل)
   const existing = getUserByPhone(countryCode, phone);
   const banned = isBanned(countryCode, phone);
   res.json({ exists: !!existing, banned });
@@ -202,6 +271,9 @@ app.post('/api/auth/check-phone', (req, res) => {
 app.post('/api/auth/login', (req, res) => {
   const { countryCode, phone } = req.body || {};
   if (!countryCode || !phone) return res.status(400).json({ error: 'countryCode و phone مطلوبان' });
+  if (isBanned(countryCode, phone)) {
+    return res.status(403).json({ error: 'هذا الرقم محظور نهائياً' });
+  }
   const user = getUserByPhone(countryCode, phone);
   if (!user) return res.status(404).json({ error: 'المستخدم غير موجود' });
   res.json({ token: signToken(user), user });
@@ -212,7 +284,6 @@ app.post('/api/auth/register', (req, res) => {
   if (!countryCode || !phone || !name || !username) return res.status(400).json({ error: 'جميع الحقول مطلوبة' });
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _' });
 
-  // ✏️ فحص الحظر
   if (isBanned(countryCode, phone)) {
     return res.status(403).json({ error: 'هذا الرقم محظور نهائياً ولا يمكن التسجيل به مرة أخرى' });
   }
@@ -239,7 +310,6 @@ app.get('/api/users/check-username', (req, res) => {
   res.json({ available: !taken });
 });
 
-// 🆕 دليل كل المستخدمين
 app.get('/api/users', authMiddleware, (req, res) => {
   const users = db.users
     .filter(u => uid(u) !== req.uid)
@@ -263,7 +333,6 @@ app.get('/api/users/search', authMiddleware, (req, res) => {
   res.json({ users: results });
 });
 
-// ✏️ معدّلة: تضيف phone/countryCode/createdAt
 app.get('/api/users/:uid', authMiddleware, (req, res) => {
   const user = getUserByUid(req.params.uid);
   if (!user) return res.status(404).json({ error: 'المستخدم غير موجود' });
@@ -289,7 +358,7 @@ app.put('/api/users/me', authMiddleware, (req, res) => {
   res.json({ user });
 });
 
-// ---------- 🆕 Friend Requests ----------
+// ---------- Friend Requests ----------
 app.post('/api/requests', authMiddleware, (req, res) => {
   const { to } = req.body || {};
   if (!to) return res.status(400).json({ error: 'to مطلوب' });
@@ -300,7 +369,6 @@ app.post('/api/requests', authMiddleware, (req, res) => {
   const existing = getRequestBetween(req.uid, to);
   if (existing && existing.status === 'pending') {
     if (existing.from === req.uid) return res.status(409).json({ error: 'الطلب مُرسل بالفعل' });
-    // الطرف الآخر أرسل لي — اقبل تلقائياً
     existing.status = 'accepted';
     existing.acceptedAt = Date.now();
     saveDB();
@@ -355,7 +423,7 @@ app.post('/api/requests/:id/reject', authMiddleware, (req, res) => {
   res.json({ ok: true });
 });
 
-// ---------- 🆕 Friends ----------
+// ---------- Friends ----------
 app.get('/api/friends', authMiddleware, (req, res) => {
   const friends = db.requests
     .filter(r => r.status === 'accepted' && (r.from === req.uid || r.to === req.uid))
@@ -388,14 +456,14 @@ app.delete('/api/friends/:uid', authMiddleware, (req, res) => {
     (r.from === req.uid && r.to === otherUid) ||
     (r.from === otherUid && r.to === req.uid)
   ));
-  // حذف الرسائل بين الطرفين
   delete db.messages[convKey(req.uid, otherUid)];
   saveDB();
   emitToUser(otherUid, 'friend:deleted', { uid1: req.uid, uid2: otherUid });
   res.json({ ok: true });
 });
 
-// ---------- 🆕 Reports ----------
+// ---------- Reports ----------
+/* ✏️ معدّلة: أُزيلت حماية المدير الرئيسي من البلاغات */
 app.post('/api/reports', authMiddleware, (req, res) => {
   const { targetUid, reason } = req.body || {};
   if (!targetUid) return res.status(400).json({ error: 'targetUid مطلوب' });
@@ -404,12 +472,6 @@ app.post('/api/reports', authMiddleware, (req, res) => {
   const target = getUserByUid(targetUid);
   if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
 
-  // ✏️ منع الإبلاغ عن المدير الرئيسي
-  if (isMainAdmin(target)) {
-    return res.status(403).json({ error: 'لا يمكن الإبلاغ عن المدير الرئيسي' });
-  }
-
-  // منع التكرار
   const already = db.reports.some(r => r.reporter === req.uid && r.target === targetUid);
   if (already) return res.status(409).json({ error: 'لقد أبلغت عن هذا المستخدم بالفعل' });
 
@@ -422,11 +484,9 @@ app.post('/api/reports', authMiddleware, (req, res) => {
   });
   saveDB();
 
-  // عدد البلاغات الفريدة
   const reporters = new Set(db.reports.filter(r => r.target === targetUid).map(r => r.reporter));
   const count = reporters.size;
 
-  // ✏️ وصل للحد → حذف + حظر
   if (count >= REPORTS_THRESHOLD) {
     db.bannedPhones.push({
       countryCode: target.countryCode,
@@ -441,7 +501,6 @@ app.post('/api/reports', authMiddleware, (req, res) => {
     db.requests = db.requests.filter(r => r.from !== targetUid && r.to !== targetUid);
     saveDB();
 
-    // طرد المستخدم
     const socks = onlineUsers.get(targetUid);
     if (socks) socks.forEach(sid => io.sockets.sockets.get(sid)?.disconnect(true));
 
@@ -457,7 +516,6 @@ app.get('/api/messages/:otherUid', authMiddleware, (req, res) => {
   res.json({ messages: db.messages[key] || [] });
 });
 
-// ✏️ معدّلة: تتحقق من الصداقة
 app.post('/api/messages/:otherUid', authMiddleware, (req, res) => {
   const otherUid = req.params.otherUid;
   if (!areFriends(req.uid, otherUid)) return res.status(403).json({ error: 'يجب أن تكونا صديقين لإرسال الرسائل' });
@@ -515,9 +573,7 @@ app.post('/api/statuses', authMiddleware, (req, res) => {
   const now = Date.now();
   db.statuses = db.statuses.filter(s => now - s.timestamp < 24 * 3600 * 1000);
   saveDB();
-  io.emit('status:new', {
-    status, author: userSummary(req.user)
-  });
+  io.emit('status:new', { status, author: userSummary(req.user) });
   res.json({ status });
 });
 
@@ -561,22 +617,66 @@ app.post('/api/admin/users', authMiddleware, adminOnly, (req, res) => {
   res.json({ user: newUser });
 });
 
+/* ✏️ معدّلة: تدعم تعديل countryCode و phone و country مع نقل البيانات */
 app.put('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   const target = getUserByUid(req.params.uid);
   if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
-  const { name, username, isAdmin } = req.body || {};
-  if (name !== undefined) { if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير' }); target.name = name.trim(); }
+
+  const { name, username, isAdmin, countryCode, phone, country, countryFlag } = req.body || {};
+
+  if (name !== undefined) {
+    if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير' });
+    target.name = name.trim();
+  }
+
   if (username !== undefined) {
     const u = username.trim().toLowerCase();
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) return res.status(400).json({ error: 'اسم مستخدم غير صالح' });
-    if (db.users.some(x => uid(x) !== req.params.uid && x.username.toLowerCase() === u)) return res.status(409).json({ error: 'اسم المستخدم محجوز' });
+    if (db.users.some(x => uid(x) !== req.params.uid && x.username.toLowerCase() === u)) {
+      return res.status(409).json({ error: 'اسم المستخدم محجوز' });
+    }
     target.username = u;
   }
+
   if (isAdmin !== undefined) {
-    if (isMainAdmin(target) && !isAdmin) return res.status(403).json({ error: 'لا يمكن تخفيض صلاحية المدير الرئيسي' });
+    if (isMainAdmin(target) && !isAdmin) {
+      return res.status(403).json({ error: 'لا يمكن تخفيض صلاحية المدير الرئيسي' });
+    }
     target.isAdmin = !!isAdmin;
   }
-  saveDB(); res.json({ user: target });
+
+  // ✏️ تعديل الرقم/الدولة
+  const oldUid = uid(target);
+  const newCountryCode = countryCode !== undefined ? String(countryCode).trim() : target.countryCode;
+  const newPhone = phone !== undefined ? String(phone).trim() : target.phone;
+
+  if (!/^\+\d{1,4}$/.test(newCountryCode)) {
+    return res.status(400).json({ error: 'رمز الدولة يجب أن يبدأ بـ + متبوعاً بـ 1-4 أرقام' });
+  }
+  if (!/^\d{7,15}$/.test(newPhone)) {
+    return res.status(400).json({ error: 'رقم الهاتف يجب أن يكون 7-15 رقماً' });
+  }
+
+  if (newCountryCode !== target.countryCode || newPhone !== target.phone) {
+    if (db.users.some(u => uid(u) !== oldUid && u.countryCode === newCountryCode && u.phone === newPhone)) {
+      return res.status(409).json({ error: 'هذا الرقم مسجّل لمستخدم آخر' });
+    }
+    target.countryCode = newCountryCode;
+    target.phone = newPhone;
+    const newUid = uid(target);
+    migrateUid(oldUid, newUid);
+  }
+
+  if (country !== undefined) target.country = String(country).trim() || target.country;
+  if (countryFlag !== undefined) target.countryFlag = String(countryFlag).trim() || target.countryFlag;
+
+  saveDB();
+
+  const result = { user: target };
+  if (oldUid === req.uid || uid(target) === req.uid) {
+    result.token = signToken(target);
+  }
+  res.json(result);
 });
 
 app.delete('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
@@ -590,6 +690,58 @@ app.delete('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   saveDB();
   const socks = onlineUsers.get(req.params.uid);
   if (socks) socks.forEach(sid => io.sockets.sockets.get(sid)?.disconnect(true));
+  res.json({ ok: true });
+});
+
+/* ✏️ جديدة: حظر رقم (بدون حماية للمدير الرئيسي) */
+app.post('/api/admin/ban', authMiddleware, adminOnly, (req, res) => {
+  let { targetUid, countryCode, phone, reason } = req.body || {};
+
+  // إذا أُرسل targetUid نستخرج countryCode/phone منه
+  if (targetUid) {
+    const target = getUserByUid(targetUid);
+    if (target) {
+      countryCode = target.countryCode;
+      phone = target.phone;
+    }
+  }
+
+  if (!countryCode || !phone) {
+    return res.status(400).json({ error: 'countryCode و phone مطلوبان' });
+  }
+  if (!/^\+\d{1,4}$/.test(countryCode)) {
+    return res.status(400).json({ error: 'رمز الدولة يجب أن يبدأ بـ + متبوعاً بـ 1-4 أرقام' });
+  }
+  if (!/^\d{7,15}$/.test(phone)) {
+    return res.status(400).json({ error: 'رقم الهاتف يجب أن يكون 7-15 رقماً' });
+  }
+
+  if (isBanned(countryCode, phone)) {
+    return res.status(409).json({ error: 'هذا الرقم محظور بالفعل' });
+  }
+
+  db.bannedPhones.push({
+    countryCode,
+    phone,
+    bannedAt: Date.now(),
+    reason: (reason || '').slice(0, 300),
+    bannedBy: req.uid
+  });
+
+  // حذف المستخدم إن كان مسجّلاً
+  const u = getUserByPhone(countryCode, phone);
+  if (u) {
+    const uUid = uid(u);
+    db.users = db.users.filter(x => uid(x) !== uUid);
+    Object.keys(db.messages).forEach(k => { if (k.includes(uUid)) delete db.messages[k]; });
+    db.statuses = db.statuses.filter(s => s.uid !== uUid);
+    db.requests = db.requests.filter(r => r.from !== uUid && r.to !== uUid);
+
+    const socks = onlineUsers.get(uUid);
+    if (socks) socks.forEach(sid => io.sockets.sockets.get(sid)?.disconnect(true));
+  }
+
+  saveDB();
   res.json({ ok: true });
 });
 
@@ -661,18 +813,19 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
-  const userUid = socket.uid;
   const ip = socket.handshake.address || '';
   const mySubnet = subnet(ip);
 
-  if (!onlineUsers.has(userUid)) onlineUsers.set(userUid, new Set());
-  onlineUsers.get(userUid).add(socket.id);
-  socketInfo.set(socket.id, { uid: userUid, ip, subnet: mySubnet });
+  // نستخدم socket.uid حيّاً (قد يتغير عبر migrateUid)
+  const initUid = socket.uid;
+  if (!onlineUsers.has(initUid)) onlineUsers.set(initUid, new Set());
+  onlineUsers.get(initUid).add(socket.id);
+  socketInfo.set(socket.id, { uid: initUid, ip, subnet: mySubnet });
 
-  console.log(`✅ متصل: ${socket.user.name} (${userUid}) — IP: ${ip}`);
+  console.log(`✅ متصل: ${socket.user.name} (${initUid}) — IP: ${ip}`);
 
   io.emit('user:online', {
-    uid: userUid, name: socket.user.name, username: socket.user.username,
+    uid: initUid, name: socket.user.name, username: socket.user.username,
     avatar: socket.user.avatar, subnet: mySubnet
   });
 
@@ -689,13 +842,13 @@ io.on('connection', (socket) => {
     const lanPeers = [];
     socketInfo.forEach((info, sid) => {
       if (sid === socket.id) return;
-      if (info.subnet === mySubnet && info.uid !== userUid) lanPeers.push({ uid: info.uid, ip: info.ip });
+      if (info.subnet === mySubnet && info.uid !== socket.uid) lanPeers.push({ uid: info.uid, ip: info.ip });
     });
     if (lanPeers.length > 0) socket.emit('lan:peers', { peers: lanPeers, mySubnet });
   }
 
-  // ✏️ معدّلة: تتحقق من الصداقة قبل الإرسال
   socket.on('message:send', (data) => {
+    const userUid = socket.uid; // ✏️ حيّ
     const { to, type = 'text', text, file, fileName, fileSize, mime, duration } = data || {};
     if (!to || !getUserByUid(to)) return;
 
@@ -718,48 +871,50 @@ io.on('connection', (socket) => {
   socket.on('typing:start', ({ to }) => {
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('typing:start', { from: userUid }));
+    targetSocks.forEach(sid => io.to(sid).emit('typing:start', { from: socket.uid }));
   });
 
   socket.on('typing:stop', ({ to }) => {
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('typing:stop', { from: userUid }));
+    targetSocks.forEach(sid => io.to(sid).emit('typing:stop', { from: socket.uid }));
   });
 
   socket.on('call:offer', ({ to, offer, type }) => {
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
     targetSocks.forEach(sid => io.to(sid).emit('call:offer', {
-      from: userUid, fromName: socket.user.name, fromAvatar: socket.user.avatar, offer, type
+      from: socket.uid, fromName: socket.user.name, fromAvatar: socket.user.avatar, offer, type
     }));
   });
 
   socket.on('call:answer', ({ to, answer }) => {
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('call:answer', { from: userUid, answer }));
+    targetSocks.forEach(sid => io.to(sid).emit('call:answer', { from: socket.uid, answer }));
   });
 
   socket.on('call:ice', ({ to, candidate }) => {
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('call:ice', { from: userUid, candidate }));
+    targetSocks.forEach(sid => io.to(sid).emit('call:ice', { from: socket.uid, candidate }));
   });
 
   socket.on('call:end', ({ to }) => {
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('call:end', { from: userUid }));
+    targetSocks.forEach(sid => io.to(sid).emit('call:end', { from: socket.uid }));
   });
 
   socket.on('call:reject', ({ to }) => {
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('call:reject', { from: userUid }));
+    targetSocks.forEach(sid => io.to(sid).emit('call:reject', { from: socket.uid }));
   });
 
   socket.on('disconnect', () => {
+    // نستخدم socket.uid الحيّ لأنه قد يتغير
+    const userUid = socket.uid;
     console.log(`❌ قطع: ${socket.user.name} (${userUid})`);
     const socks = onlineUsers.get(userUid);
     if (socks) {
