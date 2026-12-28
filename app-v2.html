@@ -123,7 +123,6 @@
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
     }
 
-    /* ✏️ التبويبات - الآن 4 */
     .tabs {
       display: flex; margin: 0 14px; gap: 2px;
       border-bottom: 1px solid var(--border);
@@ -141,7 +140,6 @@
     }
     .tab.active { color: var(--amber); border-bottom-color: var(--amber); }
 
-    /* ✏️ شارة على التبويب */
     .tab-badge {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 18px; height: 18px; padding: 0 5px;
@@ -190,7 +188,6 @@
       direction: ltr; font-weight: 700;
     }
 
-    /* ✏️ بطاقة طلب إضافة */
     .request-item {
       display: flex; align-items: center; gap: 12px;
       padding: 12px 16px;
@@ -282,7 +279,6 @@
       display: flex; align-items: center; gap: 12px;
       flex: 1; min-width: 0;
     }
-    /* ✏️ قابل للنقر */
     .chat-user .chat-user-info {
       min-width: 0; cursor: pointer;
       flex: 1;
@@ -648,7 +644,6 @@
       font-size: 26px; color: var(--amber);
     }
 
-    /* ✏️ نافذة بروفايل مستخدم آخر */
     .user-profile-header {
       text-align: center;
       padding: 10px 0 24px;
@@ -699,7 +694,6 @@
       background: rgba(245, 158, 11, 0.15); color: var(--amber);
     }
 
-    /* نافذة الإبلاغ */
     .report-reasons {
       display: flex; flex-direction: column; gap: 8px;
       margin-bottom: 16px;
@@ -726,7 +720,6 @@
       cursor: pointer;
     }
 
-    /* ✏️ إصلاح التجاوب */
     @media (max-width: 1024px), (pointer: coarse) {
       .sidebar {
         width: 100%; position: absolute; inset: 0;
@@ -796,7 +789,6 @@
         <input type="text" id="searchInput" placeholder="ابحث بالاسم، المعرّف، أو الرقم..." autocomplete="off">
       </div>
 
-      <!-- ✏️ 4 تبويبات -->
       <div class="tabs" id="tabs">
         <button class="tab active" data-tab="chats">المحادثات</button>
         <button class="tab" data-tab="requests">
@@ -918,7 +910,7 @@
     </div>
   </div>
 
-  <!-- ✏️ نافذة بروفايل مستخدم آخر -->
+  <!-- نافذة بروفايل مستخدم آخر -->
   <div class="modal" id="userProfileModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -931,7 +923,7 @@
     </div>
   </div>
 
-  <!-- ✏️ نافذة الإبلاغ -->
+  <!-- نافذة الإبلاغ -->
   <div class="modal" id="reportModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -1138,9 +1130,9 @@
       myLanIp: null,
       mySubnet: null,
       onlineUsers: new Set(),
-      friends: [],           /* ✏️ قائمة الأصدقاء */
-      requests: { incoming: [], outgoing: [] },  /* ✏️ الطلبات */
-      usersCache: [],        /* ✏️ دليل المستخدمين */
+      friends: [],
+      requests: { incoming: [], outgoing: [] },
+      usersCache: [],
       statusViewList: [],
       statusViewIndex: 0,
       statusTimer: null,
@@ -1161,7 +1153,8 @@
       if (user && user.avatar) {
         return `<img src="${esc(user.avatar)}" alt="" class="avatar ${sizeClass}" style="object-fit:cover;">`;
       }
-      const initials = (user?.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+      const initials = (user?.name || '?')
+        .trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
       return `<div class="avatar ${sizeClass}">${esc(initials || '?')}</div>`;
     }
 
@@ -1177,7 +1170,6 @@
 
     function uidOf(user) { return `${user.countryCode}:${user.phone}`; }
 
-    /* ✏️ حالة الصداقة مع مستخدم */
     function getFriendshipStatus(targetUid) {
       if (state.friends.some(f => f.otherUid === targetUid)) return 'friends';
       if (state.requests.outgoing.some(r => r.to === targetUid)) return 'pending-out';
@@ -1185,7 +1177,6 @@
       return 'none';
     }
 
-    /* ✏️ تحديث شارة الطلبات */
     function updateRequestsBadge() {
       const badge = document.getElementById('requestsBadge');
       const count = state.requests.incoming.length;
@@ -1276,7 +1267,6 @@
         loadFriends();
       });
 
-      /* ✏️ خطأ في الإرسال (ليس صديقاً) */
       Tawasul.on('message:error', ({ error }) => {
         Tawasul.ui.toast(error || 'فشل إرسال الرسالة', 'error');
       });
@@ -1304,7 +1294,6 @@
         if (state.tab === 'statuses') renderStatusList();
       });
 
-      /* ✏️ طلب إضافة جديد */
       Tawasul.on('request:new', ({ request }) => {
         const myUid = uidOf(state.me);
         if (request.to !== myUid) return;
@@ -1313,7 +1302,6 @@
         Tawasul.ui.toast('لديك طلب إضافة جديد', 'info');
       });
 
-      /* ✏️ طلب تم قبوله */
       Tawasul.on('request:accepted', ({ request }) => {
         const myUid = uidOf(state.me);
         if (request.from !== myUid && request.to !== myUid) return;
@@ -1322,7 +1310,6 @@
         Tawasul.ui.toast('🎉 تم قبول طلب الإضافة', 'success');
       });
 
-      /* ✏️ طلب تم رفضه */
       Tawasul.on('request:rejected', ({ request }) => {
         const myUid = uidOf(state.me);
         if (request.from !== myUid) return;
@@ -1331,7 +1318,6 @@
         Tawasul.ui.toast('تم رفض طلب الإضافة', 'info');
       });
 
-      /* ✏️ تم حذف صداقة */
       Tawasul.on('friend:deleted', ({ uid1, uid2 }) => {
         const myUid = uidOf(state.me);
         if (uid1 !== myUid && uid2 !== myUid) return;
@@ -1342,7 +1328,6 @@
         Tawasul.ui.toast('تم حذف الصداقة', 'info');
       });
 
-      /* المكالمات */
       Tawasul.on('call:incoming', ({ from, fromName, type }) => showIncomingCall(from, fromName, type));
       Tawasul.on('call:outgoing', ({ to, type }) => showOutgoingCall(to, type));
       Tawasul.on('call:connecting', () => document.getElementById('callStatus').textContent = 'جارٍ الاتصال...');
@@ -1406,7 +1391,7 @@
       return renderStatusList();
     }
 
-    /* ---------- المحادثات (الأصدقاء) ---------- */
+    /* ---------- المحادثات ---------- */
     function renderChatList() {
       if (state.friends.length === 0) {
         listContainer.innerHTML = `
@@ -1452,7 +1437,7 @@
       }).join('');
     }
 
-    /* ---------- ✏️ طلبات الإضافة ---------- */
+    /* ---------- طلبات الإضافة ---------- */
     function renderRequestsList() {
       const { incoming, outgoing } = state.requests;
 
@@ -1515,7 +1500,7 @@
       listContainer.innerHTML = html;
     }
 
-    /* ---------- ✏️ دليل المستخدمين ---------- */
+    /* ---------- دليل المستخدمين ---------- */
     async function renderUsersList() {
       listContainer.innerHTML = `<div class="table-loading"><div class="spinner"></div><p>جارٍ التحميل...</p></div>`;
       await loadUsersDirectory();
@@ -1543,8 +1528,13 @@
         else if (status === 'pending-out') statusTag = '<span style="color:var(--blue); font-size:11px; font-weight:700;">مُرسل</span>';
         else if (status === 'pending-in') statusTag = '<span style="color:var(--amber); font-size:11px; font-weight:700;">طلب وارد</span>';
 
+        /* ✏️ التعديل: إذا كان صديقاً → فتح المحادثة مباشرة، وإلا → فتح الملف الشخصي */
+        const clickAttr = status === 'friends'
+          ? `data-open-uid="${esc(uUid)}"`
+          : `data-profile-uid="${esc(uUid)}"`;
+
         return `
-          <button class="list-item" data-profile-uid="${esc(uUid)}">
+          <button class="list-item" ${clickAttr}>
             <div class="avatar-wrap">
               ${avatarHTML(u, 'avatar-md')}
               ${isOnLan ? '<span class="lan-dot"></span>' : isOnline ? '<span class="online-dot"></span>' : ''}
@@ -1590,8 +1580,13 @@
             else if (status === 'pending-out') statusTag = '<span style="color:var(--blue); font-size:11px; font-weight:700;">مُرسل</span>';
             else if (status === 'pending-in') statusTag = '<span style="color:var(--amber); font-size:11px; font-weight:700;">طلب وارد</span>';
 
+            /* ✏️ التعديل: إذا كان صديقاً → فتح المحادثة مباشرة، وإلا → فتح الملف الشخصي */
+            const clickAttr = status === 'friends'
+              ? `data-open-uid="${esc(uUid)}"`
+              : `data-profile-uid="${esc(uUid)}"`;
+
             return `
-              <button class="list-item" data-profile-uid="${esc(uUid)}">
+              <button class="list-item" ${clickAttr}>
                 <div class="avatar-wrap">
                   ${avatarHTML(u, 'avatar-md')}
                   ${isOnLan ? '<span class="lan-dot"></span>' : isOnline ? '<span class="online-dot"></span>' : ''}
@@ -1693,7 +1688,6 @@
        7) أحداث القائمة
        ============================================================ */
     listContainer.addEventListener('click', (e) => {
-      // أزرار قبول/رفض الطلبات
       const acceptBtn = e.target.closest('[data-accept-req]');
       if (acceptBtn) {
         e.stopPropagation();
@@ -1707,15 +1701,12 @@
         return;
       }
 
-      // فتح محادثة (من قائمة الأصدقاء فقط)
       const openItem = e.target.closest('[data-open-uid]');
       if (openItem) { openChat(openItem.dataset.openUid); return; }
 
-      // فتح بروفايل
       const profileItem = e.target.closest('[data-profile-uid]');
       if (profileItem) { openUserProfile(profileItem.dataset.profileUid); return; }
 
-      // عرض حالة
       const statusItem = e.target.closest('[data-view-status-uid]');
       if (statusItem) { openStatusViewer(statusItem.dataset.viewStatusUid); }
     });
@@ -1769,7 +1760,7 @@
     lanBtn.addEventListener('click', () => toggleLan(!state.lanMode));
 
     /* ============================================================
-       11) طلبات الصداقة — العمليات
+       11) طلبات الصداقة
        ============================================================ */
     async function sendFriendRequest(toUid) {
       try {
@@ -1828,7 +1819,6 @@
        ============================================================ */
     async function openUserProfile(targetUid) {
       try {
-        // جلب بيانات المستخدم
         let user = null;
         const friend = state.friends.find(f => f.otherUid === targetUid);
         if (friend) user = friend.otherUser;
@@ -1839,7 +1829,6 @@
 
         const status = getFriendshipStatus(targetUid);
 
-        // رأس البروفايل
         const headerEl = document.getElementById('userProfileHeader');
         headerEl.innerHTML = `
           ${avatarHTML(user, 'avatar-xl')}
@@ -1851,7 +1840,6 @@
           </div>
         `;
 
-        // أزرار الإجراءات حسب الحالة
         let actionsHTML = '';
 
         if (status === 'friends') {
@@ -1896,7 +1884,6 @@
           `;
         }
 
-        // زر الإبلاغ دائماً
         actionsHTML += `
           <button class="btn btn-ghost btn-block" id="upReportBtn"
             style="color:var(--red); border-color:rgba(239,68,68,0.35); margin-top:8px;">
@@ -1906,7 +1893,6 @@
 
         document.getElementById('userProfileActions').innerHTML = actionsHTML;
 
-        // ربط الأزرار
         document.getElementById('upSendReqBtn')?.addEventListener('click', () => sendFriendRequest(targetUid));
         document.getElementById('upChatBtn')?.addEventListener('click', () => {
           closeModal('userProfileModal');
@@ -1950,7 +1936,6 @@
       showModal('reportModal');
     }
 
-    // تحديث حالة التحديد البصري عند اختيار سبب
     document.querySelectorAll('#reportReasons .report-reason').forEach(el => {
       el.addEventListener('click', () => {
         document.querySelectorAll('#reportReasons .report-reason').forEach(x => x.classList.remove('selected'));
@@ -1995,7 +1980,6 @@
     async function openChat(partnerUid) {
       if (!partnerUid) return;
 
-      // ✏️ تحقق من الصداقة قبل الفتح
       if (!state.friends.some(f => f.otherUid === partnerUid)) {
         Tawasul.ui.toast('يجب أن تكونا صديقين لبدء المحادثة', 'warning');
         return;
@@ -2501,7 +2485,6 @@
     });
     document.getElementById('myProfile').addEventListener('click', openProfileModal);
 
-    /* ✏️ فتح بروفايل الطرف الآخر من رأس المحادثة */
     document.getElementById('chatAvatarWrap').addEventListener('click', () => {
       if (state.currentChat) openUserProfile(state.currentChat.uid);
     });
