@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="تواصل — محادثاتك، مكالماتك، وحالاتك في مكان واحد.">
   <meta name="theme-color" content="#F59E0B">
   <title>تواصل — المحادثات</title>
@@ -15,9 +15,26 @@
   <link rel="stylesheet" href="style.css">
 
   <style>
-    html, body { height: 100%; overflow: hidden; }
+    /* ============================================================
+       إصلاح الجذر: التطبيق يملأ الشاشة دائماً
+       ============================================================ */
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+    }
 
-    .app { display: flex; height: 100vh; overflow: hidden; }
+    .app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      width: 100%;
+      height: 100vh;   /* fallback */
+      height: 100dvh;  /* dynamic viewport على الجوال */
+      overflow: hidden;
+    }
 
     .sidebar {
       width: 380px;
@@ -325,7 +342,7 @@
     }
     .msg-file .file-size { font-size: 10px; opacity: 0.7; }
 
-    /* 🆕 رسالة صوتية */
+    /* رسالة صوتية */
     .msg-audio {
       display: flex; flex-direction: column; gap: 4px;
       min-width: 230px;
@@ -347,9 +364,6 @@
     }
     .typing-indicator.show { display: block; }
 
-    /* ============================================================
-       شريط الكتابة (معدّل — مع أزرار جديدة)
-       ============================================================ */
     .composer {
       display: flex; align-items: center; gap: 8px;
       padding: 12px 20px;
@@ -366,7 +380,6 @@
     .composer .icon-btn:hover { color: var(--amber); background: var(--card-hover); }
     .composer .icon-btn:active { transform: scale(0.95); }
 
-    /* حقل النص مع زر الإملاء */
     .composer-input-wrap {
       flex: 1;
       display: flex;
@@ -400,7 +413,6 @@
       font-size: 14px;
       flex-shrink: 0;
     }
-    /* ✏️ حالة الإملاء النشط */
     .dictation-btn.active {
       color: var(--red);
       background: rgba(239, 68, 68, 0.15);
@@ -434,9 +446,7 @@
       box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55);
     }
 
-    /* ============================================================
-       🆕 واجهة التسجيل الصوتي
-       ============================================================ */
+    /* واجهة التسجيل الصوتي */
     .voice-recorder {
       display: flex;
       align-items: center;
@@ -492,10 +502,7 @@
       min-width: 50px;
     }
 
-    .rec-hint {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
+    .rec-hint { font-size: 12px; color: var(--text-muted); }
 
     .rec-stop {
       width: 52px; height: 52px;
@@ -511,12 +518,8 @@
     }
     .rec-stop:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55); }
 
-    /* ============================================================
-       🆕 نافذة الكاميرا (الصورة الحصرية)
-       ============================================================ */
-    .camera-modal .modal-content {
-      max-width: 560px;
-    }
+    /* الكاميرا */
+    .camera-modal .modal-content { max-width: 560px; }
     .camera-preview {
       position: relative;
       background: #000;
@@ -528,16 +531,14 @@
     .camera-preview video,
     .camera-preview img {
       width: 100%; height: 100%;
-      object-fit: cover;
-      display: block;
+      object-fit: cover; display: block;
     }
     .camera-preview video[hidden],
     .camera-preview img[hidden] { display: none; }
 
     .camera-preview.flash::after {
       content: '';
-      position: absolute;
-      inset: 0;
+      position: absolute; inset: 0;
       background: white;
       animation: cameraFlash 0.35s ease-out;
       pointer-events: none;
@@ -549,16 +550,11 @@
     }
 
     .camera-actions {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      align-items: center;
+      display: flex; gap: 10px;
+      justify-content: center; align-items: center;
     }
     .camera-actions[hidden] { display: none; }
-    .camera-actions .btn {
-      padding: 12px 20px;
-      font-size: 14px;
-    }
+    .camera-actions .btn { padding: 12px 20px; font-size: 14px; }
     .camera-actions .btn-primary { flex: 1; }
     .camera-actions .btn-ghost { flex: 0 0 auto; }
 
@@ -602,11 +598,9 @@
     .call-modal .modal-content { max-width: 340px; text-align: center; }
     .call-avatar {
       width: 110px; height: 110px;
-      margin: 0 auto 18px;
-      border-radius: 50%;
+      margin: 0 auto 18px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      font-size: 42px; font-weight: 900;
-      color: #1C1917;
+      font-size: 42px; font-weight: 900; color: #1C1917;
       background: linear-gradient(135deg, var(--amber), var(--amber-dark));
       box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.2), 0 12px 32px rgba(245, 158, 11, 0.4);
       animation: callPulse 1.4s ease-in-out infinite;
@@ -619,11 +613,9 @@
     .call-status { font-size: 13px; color: var(--text-muted); margin-bottom: 22px; min-height: 20px; }
     .call-actions { display: flex; justify-content: center; gap: 14px; }
     .call-btn {
-      width: 58px; height: 58px;
-      border-radius: 50%;
+      width: 58px; height: 58px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      font-size: 20px;
-      transition: all 0.25s; cursor: pointer;
+      font-size: 20px; transition: all 0.25s; cursor: pointer;
     }
     .call-btn.end {
       background: var(--red); color: #fff;
@@ -636,8 +628,7 @@
     .call-btn.accept { background: var(--green); color: #fff; }
 
     .call-timer {
-      font-size: 15px; font-weight: 700;
-      color: var(--amber);
+      font-size: 15px; font-weight: 700; color: var(--amber);
       direction: ltr; margin-bottom: 20px; display: none;
     }
     .call-timer.show { display: block; }
@@ -706,10 +697,8 @@
     }
     .status-viewer-close {
       position: absolute; top: 14px; left: 14px;
-      width: 36px; height: 36px;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.5);
-      color: #fff;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(0, 0, 0, 0.5); color: #fff;
       display: flex; align-items: center; justify-content: center;
       z-index: 4; cursor: pointer; border: none;
     }
@@ -722,18 +711,29 @@
       font-size: 26px; color: var(--amber);
     }
 
-    @media (max-width: 820px) {
+    /* ============================================================
+       إصلاح التجاوب: يعمل على الجوال حتى لو كان Desktop site
+       ============================================================ */
+    @media (max-width: 1024px), (pointer: coarse) {
       .sidebar {
-        width: 100%; position: absolute; inset: 0;
-        z-index: 10; transition: transform 0.3s;
+        width: 100%;
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        transition: transform 0.3s;
+        transform: translateX(0);
       }
-      .sidebar.hidden { transform: translateX(-100%); }
+      .sidebar.hidden { transform: translateX(100%); }
+
       .chat-area {
-        position: absolute; inset: 0;
-        z-index: 20; transform: translateX(-100%);
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        transform: translateX(-100%);
         transition: transform 0.3s;
       }
       .chat-area.active { transform: translateX(0); }
+
       .chat-header .back-btn { display: flex; }
       .messages { padding: 16px 12px; }
       .msg-row { max-width: 88%; }
@@ -755,7 +755,6 @@
   <div class="app">
 
     <aside class="sidebar" id="sidebar">
-
       <div class="sidebar-header">
         <div class="my-profile" id="myProfile">
           <div class="avatar-wrap">
@@ -802,7 +801,6 @@
     </aside>
 
     <main class="chat-area" id="chatArea">
-
       <div class="empty-chat" id="emptyChat">
         <div class="big-icon"><i class="fas fa-comments"></i></div>
         <h2>مرحباً بك في تواصل</h2>
@@ -834,7 +832,6 @@
         <div class="messages" id="messagesArea"></div>
         <div class="typing-indicator" id="typingIndicator"></div>
 
-        <!-- ============ شريط الكتابة (معدّل) ============ -->
         <div class="composer" id="composer">
           <button class="icon-btn" id="attachBtn" title="إرفاق ملف" aria-label="إرفاق ملف">
             <i class="fas fa-paperclip"></i>
@@ -859,7 +856,6 @@
           </button>
         </div>
 
-        <!-- ============ 🆕 واجهة التسجيل الصوتي ============ -->
         <div class="voice-recorder" id="voiceRecorder" hidden>
           <button class="rec-cancel" id="recCancel" title="إلغاء التسجيل" aria-label="إلغاء">
             <i class="fas fa-trash"></i>
@@ -877,7 +873,7 @@
     </main>
   </div>
 
-  <!-- ============ نافذة الملف الشخصي ============ -->
+  <!-- نافذة الملف الشخصي -->
   <div class="modal" id="profileModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -912,7 +908,7 @@
     </div>
   </div>
 
-  <!-- ============ 🆕 نافذة الكاميرا (صورة حصرية) ============ -->
+  <!-- نافذة الكاميرا -->
   <div class="modal camera-modal" id="cameraModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -946,7 +942,7 @@
     </div>
   </div>
 
-  <!-- ============ نافذة المكالمة ============ -->
+  <!-- نافذة المكالمة -->
   <div class="modal call-modal" id="callModal">
     <div class="modal-content">
       <div class="call-avatar" id="callAvatar">؟</div>
@@ -988,7 +984,7 @@
     </div>
   </div>
 
-  <!-- ============ نافذة إضافة حالة ============ -->
+  <!-- نافذة إضافة حالة -->
   <div class="modal" id="addStatusModal">
     <div class="modal-content">
       <div class="modal-header">
@@ -1009,7 +1005,7 @@
     </div>
   </div>
 
-  <!-- ============ عارض الحالة ============ -->
+  <!-- عارض الحالة -->
   <div class="modal status-viewer-modal" id="statusViewerModal">
     <div class="modal-content">
       <button class="status-viewer-close" id="statusViewerClose">
@@ -1022,7 +1018,7 @@
     </div>
   </div>
 
-  <!-- ============ عارض الصور والفيديو ============ -->
+  <!-- عارض الصور والفيديو -->
   <div class="lightbox" id="lightbox">
     <button class="lightbox-close" id="lightboxClose" aria-label="إغلاق">
       <i class="fas fa-xmark"></i>
@@ -1030,7 +1026,7 @@
     <div id="lightboxContent"></div>
   </div>
 
-  <!-- ============ نافذة كلمة سر الإدارة ============ -->
+  <!-- نافذة كلمة سر الإدارة -->
   <div class="modal admin-modal" id="adminModal">
     <div class="modal-content">
       <div class="lock-icon"><i class="fas fa-shield-halved"></i></div>
@@ -1097,6 +1093,11 @@
       document.documentElement.setAttribute('data-theme', theme);
       const icon = document.querySelector('#themeBtn i');
       if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+    }
+
+    /* ✏️ فحص التخطيط على الجوال (يشمل Desktop site و الأجهزة اللمسية) */
+    function isMobileLayout() {
+      return window.matchMedia('(max-width: 1024px), (pointer: coarse)').matches;
     }
 
     /* ============================================================
@@ -1295,7 +1296,6 @@
       listContainer.innerHTML = conversationsCache.map(c => {
         const u = c.otherUser;
         const lm = c.lastMessage;
-        // ✏️ إضافة نوع audio
         const preview = lm.type === 'text'  ? esc(lm.text || '')
                       : lm.type === 'image' ? '📷 صورة'
                       : lm.type === 'video' ? '🎥 فيديو'
@@ -1544,7 +1544,8 @@
         renderMessages();
         updateChatHeaderStatus();
 
-        if (window.innerWidth <= 820) {
+        /* ✏️ استخدام isMobileLayout بدل 820 */
+        if (isMobileLayout()) {
           document.getElementById('sidebar').classList.add('hidden');
           document.getElementById('chatArea').classList.add('active');
         }
@@ -1581,7 +1582,7 @@
     }
 
     /* ============================================================
-       12) عرض الرسائل (مع دعم الصوت)
+       12) عرض الرسائل
        ============================================================ */
     const messagesArea = document.getElementById('messagesArea');
 
@@ -1629,7 +1630,6 @@
       if (m.type === 'video') {
         return `<video src="${esc(m.file)}" controls class="msg-image" style="max-width:260px;"></video>`;
       }
-      /* ✏️ رسالة صوتية */
       if (m.type === 'audio') {
         return `
           <div class="msg-audio">
@@ -1657,7 +1657,6 @@
       const text = messageInput.value.trim();
       if (!text || !state.currentChat) return;
 
-      // إيقاف الإملاء إن كان نشطاً
       if (isDictating) stopDictation();
 
       const ok = Tawasul.socket.emit('message:send', {
@@ -1745,7 +1744,7 @@
     });
 
     /* ============================================================
-       15) 🆕 الإملاء الصوتي (تحويل الكلام إلى نص)
+       15) الإملاء الصوتي
        ============================================================ */
     const dictationBtn = document.getElementById('dictationBtn');
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1830,7 +1829,7 @@
     }
 
     /* ============================================================
-       16) 🆕 الرسالة الصوتية (تسجيل وإرسال)
+       16) الرسالة الصوتية
        ============================================================ */
     const voiceBtn = document.getElementById('voiceBtn');
     const composer = document.getElementById('composer');
@@ -1859,7 +1858,6 @@
         return;
       }
 
-      // إيقاف الإملاء إن كان نشطاً
       if (isDictating) stopDictation();
 
       try {
@@ -1881,7 +1879,6 @@
         mediaRecorder.start();
         recordingStartTime = Date.now();
 
-        // عرض الواجهة
         composer.hidden = true;
         voiceRecorder.hidden = false;
         recTime.textContent = '00:00';
@@ -1889,11 +1886,7 @@
         recordingTimer = setInterval(() => {
           const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
           recTime.textContent = Tawasul.ui.formatDuration(elapsed);
-
-          // حد أقصى 3 دقائق
-          if (elapsed >= 180) {
-            stopAndSendVoice();
-          }
+          if (elapsed >= 180) stopAndSendVoice();
         }, 1000);
 
       } catch (err) {
@@ -1956,7 +1949,6 @@
         const mimeType = mediaRecorder.mimeType || 'audio/webm';
         const audioBlob = new Blob(recordedChunks, { type: mimeType });
 
-        // تحديد الامتداد
         let ext = 'webm';
         if (mimeType.includes('mp4')) ext = 'm4a';
         else if (mimeType.includes('ogg')) ext = 'ogg';
@@ -1990,10 +1982,9 @@
     }
 
     /* ============================================================
-       17) 🆕 الصورة الحصرية (الكاميرا المباشرة)
+       17) الكاميرا المباشرة
        ============================================================ */
     const cameraBtn = document.getElementById('cameraBtn');
-    const cameraModal = document.getElementById('cameraModal');
     const cameraPreview = document.getElementById('cameraPreview');
     const cameraPreviewWrap = document.getElementById('cameraPreviewWrap');
     const cameraCanvas = document.getElementById('cameraCanvas');
@@ -2025,7 +2016,6 @@
         return;
       }
 
-      // Reset UI
       cameraPreview.hidden = false;
       cameraCapture.hidden = true;
       cameraShootActions.hidden = false;
@@ -2033,13 +2023,11 @@
       capturedBlob = null;
 
       showModal('cameraModal');
-
       await startCameraStream();
     }
 
     async function startCameraStream() {
       try {
-        // إيقاف أي stream سابق
         if (cameraStream) {
           cameraStream.getTracks().forEach(t => t.stop());
           cameraStream = null;
@@ -2083,7 +2071,6 @@
 
       const ctx = canvas.getContext('2d');
 
-      // عكس الصورة للكاميرا الأمامية
       if (currentFacingMode === 'user') {
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
@@ -2091,7 +2078,6 @@
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      // تأثير الفلاش
       cameraPreviewWrap.classList.add('flash');
       setTimeout(() => cameraPreviewWrap.classList.remove('flash'), 400);
 
@@ -2105,7 +2091,6 @@
         cameraShootActions.hidden = true;
         cameraReviewActions.hidden = false;
 
-        // إيقاف الكاميرا
         if (cameraStream) {
           cameraStream.getTracks().forEach(t => t.stop());
           cameraStream = null;
@@ -2114,7 +2099,6 @@
     }
 
     async function retakePhoto() {
-      // إلغاء المعاينة
       if (cameraCapture.src && cameraCapture.src.startsWith('blob:')) {
         URL.revokeObjectURL(cameraCapture.src);
         cameraCapture.src = '';
@@ -2189,7 +2173,7 @@
     });
 
     /* ============================================================
-       19) زر الرجوع (الجوال)
+       19) زر الرجوع
        ============================================================ */
     document.getElementById('backBtn').addEventListener('click', () => {
       document.getElementById('sidebar').classList.remove('hidden');
@@ -2551,7 +2535,7 @@
     });
 
     /* ============================================================
-       24) نوافذ عامة (مع تنظيف الكاميرا)
+       24) نوافذ عامة
        ============================================================ */
     function showModal(id) {
       document.getElementById(id).classList.add('show');
@@ -2559,7 +2543,6 @@
     }
 
     function closeModal(id) {
-      // ✏️ تنظيف الكاميرا عند إغلاق نافذتها
       if (id === 'cameraModal') cleanupCamera();
       document.getElementById(id).classList.remove('show');
       document.body.style.overflow = '';
