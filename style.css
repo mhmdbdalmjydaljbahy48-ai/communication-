@@ -1,0 +1,1305 @@
+/* ============================================================
+   تواصل — الأنماط المشتركة (Tawasul Shared Styles)
+   ------------------------------------------------------------
+   يشمل:
+   - المتغيرات (ألوان، أحجام، ظلال، أوضاع)
+   - إعادة الضبط والعناصر العامة
+   - الأزرار والحقول والبطاقات
+   - النوافذ المنبثقة، التنبيهات، الأفاتار
+   - شارات، مؤشرات، حالات تحميل
+   - أدوات مساعدة (utilities)
+
+   الاستخدام في HTML:
+   <link rel="stylesheet" href="style.css">
+   ============================================================ */
+
+/* ============================================================
+   1) المتغيرات (Root Variables)
+   ============================================================ */
+:root {
+  /* ===== الألوان الأساسية ===== */
+  --amber:        #F59E0B;
+  --amber-light:  #FBBF24;
+  --amber-dark:   #D97706;
+  --amber-glow:   rgba(245, 158, 11, 0.35);
+
+  /* ===== ألوان دلالية ===== */
+  --blue:   #3B82F6;
+  --green:  #22C55E;
+  --red:    #EF4444;
+  --yellow: #EAB308;
+
+  /* ===== الوضع الداكن (افتراضي) ===== */
+  --bg-dark:        #1C1917;
+  --bg-dark-2:      #292524;
+  --bg-dark-3:      #44403C;
+  --text-dark:      #FAFAF9;
+  --text-dark-muted:#A8A29E;
+  --border-dark:    rgba(245, 158, 11, 0.15);
+
+  /* ===== الوضع الفاتح ===== */
+  --bg-light:        #FAFAF9;
+  --bg-light-2:      #F5F5F4;
+  --bg-light-3:      #E7E5E4;
+  --text-light:      #1C1917;
+  --text-light-muted:#57534E;
+  --border-light:    rgba(28, 25, 23, 0.1);
+
+  /* ===== الأحجام ===== */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius:    16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  /* ===== التحولات ===== */
+  --transition: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-bounce: 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ===== الظلال ===== */
+  --shadow-sm:  0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.25);
+  --shadow-lg:  0 20px 60px rgba(0, 0, 0, 0.4);
+  --shadow-glow: 0 0 0 6px rgba(245, 158, 11, 0.2);
+
+  /* ===== الخطوط ===== */
+  --font: 'Cairo', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  /* ===== المسافات ===== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+}
+
+/* ===== الوضع الداكن ===== */
+[data-theme="dark"] {
+  --bg:        var(--bg-dark);
+  --bg-2:      var(--bg-dark-2);
+  --bg-3:      var(--bg-dark-3);
+  --text:      var(--text-dark);
+  --text-muted: var(--text-dark-muted);
+  --border:    var(--border-dark);
+  --card:      #262220;
+  --card-hover:#332D29;
+  --bubble-in: #332D29;
+  --bubble-out: linear-gradient(135deg, var(--amber), var(--amber-dark));
+  --bubble-out-text: #1C1917;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+}
+
+/* ===== الوضع الفاتح ===== */
+[data-theme="light"] {
+  --bg:        var(--bg-light);
+  --bg-2:      var(--bg-light-2);
+  --bg-3:      var(--bg-light-3);
+  --text:      var(--text-light);
+  --text-muted: var(--text-light-muted);
+  --border:    var(--border-light);
+  --card:      #FFFFFF;
+  --card-hover:#F5F5F4;
+  --bubble-in: #FFFFFF;
+  --bubble-out: linear-gradient(135deg, var(--amber), var(--amber-dark));
+  --bubble-out-text: #1C1917;
+  --overlay-bg: rgba(0, 0, 0, 0.5);
+}
+
+/* ============================================================
+   2) إعادة الضبط (Reset)
+   ============================================================ */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.75;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background var(--transition), color var(--transition);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--amber);
+  color: #1C1917;
+}
+
+/* ===== شريط التمرير ===== */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--amber);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--amber-dark);
+}
+
+/* ===== إزالة الحلقة الافتراضية من التركيز (مع استبدالها) ===== */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* ============================================================
+   3) العناوين والنصوص
+   ============================================================ */
+h1, h2, h3, h4, h5, h6 {
+  line-height: 1.3;
+  font-weight: 800;
+  color: var(--text);
+}
+
+h1 { font-size: 2rem; font-weight: 900; }
+h2 { font-size: 1.5rem; font-weight: 900; }
+h3 { font-size: 1.25rem; font-weight: 800; }
+h4 { font-size: 1.05rem; font-weight: 800; }
+h5 { font-size: 0.95rem; font-weight: 700; }
+h6 { font-size: 0.85rem; font-weight: 700; }
+
+p {
+  color: var(--text);
+  line-height: 1.8;
+}
+
+small {
+  font-size: 0.8em;
+  color: var(--text-muted);
+}
+
+strong, b {
+  font-weight: 800;
+}
+
+code {
+  font-family: 'Fira Code', 'Courier New', monospace;
+  background: var(--bg-2);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  font-size: 0.85em;
+  color: var(--amber);
+}
+
+/* ============================================================
+   4) التخطيط العام
+   ============================================================ */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+.container-sm {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+.container-md {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+.flex {
+  display: flex;
+}
+.flex-col {
+  flex-direction: column;
+}
+.items-center {
+  align-items: center;
+}
+.justify-center {
+  justify-content: center;
+}
+.justify-between {
+  justify-content: space-between;
+}
+.gap-1 { gap: var(--space-1); }
+.gap-2 { gap: var(--space-2); }
+.gap-3 { gap: var(--space-3); }
+.gap-4 { gap: var(--space-4); }
+.gap-6 { gap: var(--space-6); }
+
+/* ============================================================
+   5) الأزرار (Buttons)
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: var(--radius-full);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: all var(--transition);
+  border: 1.5px solid transparent;
+  white-space: nowrap;
+  user-select: none;
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn i {
+  font-size: 0.95em;
+}
+
+/* ===== الأزرار بحسب النوع ===== */
+.btn-primary {
+  background: linear-gradient(135deg, var(--amber), var(--amber-dark));
+  color: #1C1917;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.5);
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-ghost {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.btn-outline {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-outline:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.btn-danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--red);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+.btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.25);
+}
+
+.btn-success {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--green);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+.btn-success:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.25);
+}
+
+.btn-dark {
+  background: var(--bg-3);
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-dark:hover:not(:disabled) {
+  background: var(--card-hover);
+}
+
+/* ===== أحجام ===== */
+.btn-xs {
+  padding: 5px 12px;
+  font-size: 11px;
+  gap: 4px;
+}
+.btn-sm {
+  padding: 8px 16px;
+  font-size: 12px;
+  gap: 6px;
+}
+.btn-lg {
+  padding: 15px 28px;
+  font-size: 16px;
+}
+.btn-block {
+  width: 100%;
+}
+
+/* ===== زر أيقونة ===== */
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 15px;
+  background: transparent;
+  transition: all var(--transition);
+  flex-shrink: 0;
+  cursor: pointer;
+  border: none;
+}
+.icon-btn:hover {
+  background: var(--card-hover);
+  color: var(--amber);
+}
+.icon-btn.active {
+  color: var(--amber);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.icon-btn-sm { width: 32px; height: 32px; font-size: 13px; }
+.icon-btn-lg { width: 52px; height: 52px; font-size: 18px; }
+
+/* ============================================================
+   6) الحقول (Form Inputs)
+   ============================================================ */
+.field {
+  margin-bottom: var(--space-4);
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.field input,
+.field textarea,
+.field select,
+.input {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all var(--transition);
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus,
+.input:focus {
+  outline: none;
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.7;
+}
+
+.field input:disabled,
+.field textarea:disabled,
+.field select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.field .hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 5px;
+  line-height: 1.6;
+}
+
+.field .form-error {
+  display: none;
+  font-size: 12px;
+  color: var(--red);
+  margin-top: 6px;
+  font-weight: 600;
+}
+.field.error input,
+.field.error textarea,
+.field.error select {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+.field.error .form-error {
+  display: block;
+}
+
+/* ===== حقل البحث (rounded pill) ===== */
+.search-box {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+
+.search-box i {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 11px 40px 11px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  color: var(--text);
+  font-size: 13px;
+  transition: all var(--transition);
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
+}
+
+/* ===== Switch (مفتاح تبديل) ===== */
+.switch {
+  width: 44px;
+  height: 24px;
+  background: var(--bg-3);
+  border-radius: 20px;
+  position: relative;
+  transition: background 0.3s;
+  cursor: pointer;
+  border: none;
+  flex-shrink: 0;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  background: var(--amber);
+  border-radius: 50%;
+  transition: transform 0.3s;
+}
+
+[data-theme="light"] .switch::after {
+  transform: translateX(-20px);
+}
+
+.switch.active {
+  background: var(--amber);
+}
+.switch.active::after {
+  background: #fff;
+}
+
+/* ============================================================
+   7) البطاقات (Cards)
+   ============================================================ */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+  transition: all var(--transition);
+}
+
+.card-hover:hover {
+  border-color: var(--amber);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(245, 158, 11, 0.12);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title i {
+  color: var(--amber);
+}
+
+/* ===== بطاقات الإحصائيات ===== */
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--amber);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.3s;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--amber);
+  box-shadow: 0 12px 32px rgba(245, 158, 11, 0.12);
+}
+
+.stat-card:hover::before {
+  transform: scaleY(1);
+}
+
+.stat-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--amber);
+}
+
+.stat-icon.green { background: rgba(34, 197, 94, 0.12); color: var(--green); }
+.stat-icon.blue  { background: rgba(59, 130, 246, 0.12); color: var(--blue); }
+.stat-icon.red   { background: rgba(239, 68, 68, 0.12); color: var(--red); }
+
+.stat-info {
+  min-width: 0;
+}
+
+.stat-number {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* ============================================================
+   8) الأفاتار (Avatars)
+   ============================================================ */
+.avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #1C1917;
+  background: linear-gradient(135deg, var(--amber), var(--amber-dark));
+  user-select: none;
+  overflow: hidden;
+}
+
+.avatar-xs { width: 28px; height: 28px; font-size: 11px; }
+.avatar-sm { width: 36px; height: 36px; font-size: 13px; }
+.avatar-md { width: 44px; height: 44px; font-size: 16px; }
+.avatar-lg { width: 64px; height: 64px; font-size: 24px; }
+.avatar-xl { width: 120px; height: 120px; font-size: 42px; }
+
+/* ===== نقطة LAN (اتصال عبر نفس الشبكة) ===== */
+.avatar-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.lan-dot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--blue);
+  border: 2.5px solid var(--bg-2);
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.15); opacity: 0.85; }
+}
+
+/* ===== نقطة الاتصال (أونلاين) ===== */
+.online-dot {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 2px solid var(--bg-2);
+}
+
+/* ============================================================
+   9) الشارات (Badges)
+   ============================================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.badge-amber {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--amber);
+}
+.badge-green {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--green);
+}
+.badge-blue {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--blue);
+}
+.badge-red {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--red);
+}
+.badge-gray {
+  background: var(--bg-2);
+  color: var(--text-muted);
+}
+
+.badge-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+/* ============================================================
+   10) النوافذ المنبثقة (Modals)
+   ============================================================ */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  padding: var(--space-5);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.28s, visibility 0.28s;
+}
+
+.modal.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal-content {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--space-6);
+  box-shadow: var(--shadow-lg);
+  transform: scale(0.94);
+  transition: transform var(--transition-bounce);
+}
+
+.modal.show .modal-content {
+  transform: scale(1);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+  gap: var(--space-3);
+}
+
+.modal-header h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--amber);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+}
+
+.modal-close:hover {
+  background: var(--card-hover);
+  color: var(--red);
+}
+
+.modal-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.modal-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ===== نافذة تأكيد (Confirm) ===== */
+.confirm-modal .modal-content {
+  max-width: 380px;
+  text-align: center;
+}
+
+.confirm-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--space-4);
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+/* ============================================================
+   11) التنبيهات (Toasts)
+   ============================================================ */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-radius: var(--radius-full);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
+  max-width: 90vw;
+  pointer-events: auto;
+  direction: rtl;
+  animation: toastIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.toast.hiding {
+  animation: toastOut 0.3s ease forwards;
+}
+
+.toast-info    { background: var(--blue); }
+.toast-success { background: var(--green); }
+.toast-error   { background: var(--red); }
+.toast-warning { background: var(--amber); color: #1C1917; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(30px) scale(0.9); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateY(30px) scale(0.9); }
+}
+
+/* ============================================================
+   12) مؤشرات التحميل (Loaders)
+   ============================================================ */
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(245, 158, 11, 0.2);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.spinner-sm { width: 20px; height: 20px; border-width: 2px; }
+.spinner-lg { width: 52px; height: 52px; border-width: 4px; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== مؤشر تحميل الصفحة الكاملة ===== */
+.page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg-dark);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  transition: opacity 0.5s, visibility 0.5s;
+}
+
+.page-loader.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.page-loader .spinner {
+  width: 52px;
+  height: 52px;
+}
+
+.page-loader p {
+  color: var(--amber);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ============================================================
+   13) حالات فارغة (Empty States)
+   ============================================================ */
+.empty-state {
+  padding: 60px 30px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty-state i {
+  font-size: 42px;
+  color: var(--amber);
+  opacity: 0.4;
+  margin-bottom: var(--space-4);
+  display: block;
+}
+
+.empty-state h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   14) الجداول (Tables)
+   ============================================================ */
+.table-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+thead {
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  padding: 14px 16px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr {
+  transition: background 0.2s;
+}
+
+tbody tr:hover {
+  background: var(--card-hover);
+}
+
+/* ============================================================
+   15) عارض الصور (Lightbox)
+   ============================================================ */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s;
+}
+
+.lightbox.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.lightbox img,
+.lightbox video {
+  max-width: 92vw;
+  max-height: 85vh;
+  border-radius: var(--radius);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #1C1917;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+}
+
+/* ============================================================
+   16) أدوات مساعدة (Utilities)
+   ============================================================ */
+
+/* ===== إخفاء/إظهار ===== */
+.hidden       { display: none !important; }
+.invisible    { visibility: hidden; }
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ===== النصوص ===== */
+.text-center  { text-align: center; }
+.text-right   { text-align: right; }
+.text-left    { text-align: left; }
+
+.text-amber   { color: var(--amber); }
+.text-muted   { color: var(--text-muted); }
+.text-red     { color: var(--red); }
+.text-green   { color: var(--green); }
+.text-blue    { color: var(--blue); }
+
+.text-xs      { font-size: 11px; }
+.text-sm      { font-size: 13px; }
+.text-base    { font-size: 14px; }
+.text-lg      { font-size: 16px; }
+
+.font-bold    { font-weight: 700; }
+.font-black   { font-weight: 900; }
+
+/* ===== الحدود ===== */
+.rounded      { border-radius: var(--radius); }
+.rounded-sm   { border-radius: var(--radius-sm); }
+.rounded-full { border-radius: var(--radius-full); }
+
+.border       { border: 1px solid var(--border); }
+.border-none  { border: none; }
+
+/* ===== المسافات ===== */
+.mt-1 { margin-top: var(--space-1); }
+.mt-2 { margin-top: var(--space-2); }
+.mt-3 { margin-top: var(--space-3); }
+.mt-4 { margin-top: var(--space-4); }
+.mt-6 { margin-top: var(--space-6); }
+
+.mb-1 { margin-bottom: var(--space-1); }
+.mb-2 { margin-bottom: var(--space-2); }
+.mb-3 { margin-bottom: var(--space-3); }
+.mb-4 { margin-bottom: var(--space-4); }
+.mb-6 { margin-bottom: var(--space-6); }
+
+.p-4  { padding: var(--space-4); }
+.p-6  { padding: var(--space-6); }
+
+/* ===== الظلال ===== */
+.shadow-card { box-shadow: var(--shadow-card); }
+.shadow-glow { box-shadow: var(--shadow-glow); }
+
+/* ===== الكتم ===== */
+.truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ============================================================
+   17) مؤشر مخصص (للأجهزة المكتبية)
+   ============================================================ */
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9998;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.3s;
+}
+
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--amber);
+}
+
+.cursor-ring {
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--amber);
+  transition: transform 0.15s ease-out, width 0.2s, height 0.2s, border-color 0.2s;
+}
+
+@media (pointer: coarse) {
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+}
+
+/* ============================================================
+   18) التجاوب (Responsive Helpers)
+   ============================================================ */
+@media (max-width: 900px) {
+  :root {
+    --space-8: 24px;
+    --space-10: 30px;
+    --space-12: 40px;
+  }
+
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.3rem; }
+
+  .hide-mobile {
+    display: none !important;
+  }
+}
+
+@media (max-width: 520px) {
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.15rem; }
+
+  .modal-content {
+    padding: var(--space-5);
+    border-radius: var(--radius);
+  }
+
+  .btn {
+    padding: 11px 18px;
+    font-size: 13px;
+  }
+}
+
+/* للطباعة */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* ============================================================
+   19) تقليل الحركة (Accessibility)
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   20) وضع التباين العالي (High Contrast)
+   ============================================================ */
+@media (prefers-contrast: high) {
+  :root {
+    --border-dark: rgba(245, 158, 11, 0.5);
+    --border-light: rgba(28, 25, 23, 0.4);
+  }
+}
