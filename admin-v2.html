@@ -11,257 +11,84 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
   <link rel="stylesheet" href="style.css">
 
   <style>
     .layout { display: flex; min-height: 100vh; }
-
-    .sidebar {
-      width: 260px;
-      background: var(--bg-2);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 22px 14px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      flex-shrink: 0;
-      transition: transform 0.3s;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 8px 20px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
-    }
-
-    .brand-mark {
-      width: 44px; height: 44px;
-      background: linear-gradient(135deg, var(--amber), var(--amber-dark));
-      border-radius: 12px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px; font-weight: 900; color: #1C1917;
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
-      flex-shrink: 0;
-    }
-
+    .sidebar { width: 260px; background: var(--bg-2); border-left: 1px solid var(--border); display: flex; flex-direction: column; padding: 22px 14px; position: sticky; top: 0; height: 100vh; flex-shrink: 0; transition: transform 0.3s; }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .brand-mark { width: 44px; height: 44px; background: linear-gradient(135deg, var(--amber), var(--amber-dark)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: #1C1917; box-shadow: 0 0 24px rgba(245, 158, 11, 0.35); flex-shrink: 0; }
     .brand h1 { font-size: 18px; font-weight: 900; color: var(--amber); line-height: 1; }
     .brand p { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
-
     .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-
-    .nav-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 11px 14px;
-      border-radius: var(--radius-sm);
-      color: var(--text-muted);
-      font-size: 14px; font-weight: 600;
-      transition: all 0.25s;
-      position: relative; cursor: pointer;
-      text-decoration: none;
-    }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: var(--radius-sm); color: var(--text-muted); font-size: 14px; font-weight: 600; transition: all 0.25s; position: relative; cursor: pointer; text-decoration: none; }
     .nav-item i { width: 18px; text-align: center; font-size: 14px; }
     .nav-item:hover { background: var(--card-hover); color: var(--text); }
-    .nav-item.active {
-      background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.15));
-      color: var(--amber);
-    }
-    .nav-item.active::before {
-      content: '';
-      position: absolute; right: 0; top: 8px; bottom: 8px;
-      width: 3px; background: var(--amber); border-radius: 3px;
-    }
+    .nav-item.active { background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.15)); color: var(--amber); }
+    .nav-item.active::before { content: ''; position: absolute; right: 0; top: 8px; bottom: 8px; width: 3px; background: var(--amber); border-radius: 3px; }
     .nav-item .badge { margin-right: auto; }
-
-    .sidebar-footer {
-      border-top: 1px solid var(--border);
-      padding-top: 14px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-
-    .admin-info {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px;
-      background: var(--card);
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-    }
+    .sidebar-footer { border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .admin-info { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--card); border-radius: var(--radius-sm); border: 1px solid var(--border); }
     .admin-info .name { font-size: 13px; font-weight: 800; color: var(--text); }
     .admin-info .role { font-size: 10px; color: var(--amber); font-weight: 700; }
-
     .main { flex: 1; min-width: 0; }
-
-    .mobile-header {
-      display: none;
-      position: sticky; top: 0; z-index: 100;
-      background: var(--bg-2);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      align-items: center; justify-content: space-between;
-    }
+    .mobile-header { display: none; position: sticky; top: 0; z-index: 100; background: var(--bg-2); border-bottom: 1px solid var(--border); padding: 12px 16px; align-items: center; justify-content: space-between; }
     .mobile-header .brand h1 { font-size: 16px; }
     .mobile-header .brand-mark { width: 36px; height: 36px; font-size: 16px; }
-
-    .hamburger {
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      color: var(--amber); font-size: 18px;
-      cursor: pointer; background: transparent; border: none;
-    }
-
-    .overlay {
-      position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      z-index: 90;
-      opacity: 0; visibility: hidden;
-      transition: all 0.3s;
-    }
+    .hamburger { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--amber); font-size: 18px; cursor: pointer; background: transparent; border: none; }
+    .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); z-index: 90; opacity: 0; visibility: hidden; transition: all 0.3s; }
     .overlay.show { opacity: 1; visibility: visible; }
-
     .page { padding: 30px 32px; }
-
-    .page-header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; margin-bottom: 28px; flex-wrap: wrap;
-    }
-
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
     .page-title { font-size: 26px; font-weight: 900; margin-bottom: 6px; }
     .page-title span { color: var(--amber); }
-
     .page-subtitle { font-size: 14px; color: var(--text-muted); }
-
-    .header-actions {
-      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    .toolbar {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 18px;
-      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-    }
-
-    .filter-select {
-      padding: 10px 16px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-full);
-      color: var(--text);
-      font-size: 13px; font-weight: 600;
-      cursor: pointer; transition: all 0.25s;
-    }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .toolbar { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .filter-select { padding: 10px 16px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.25s; }
     .filter-select:focus { outline: none; border-color: var(--amber); }
-
-    /* ✏️ select داخل النماذج */
-    .field select {
-      width: 100%;
-      padding: 11px 14px;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text);
-      font-size: 13px;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.25s;
-    }
-    .field select:focus {
-      outline: none;
-      border-color: var(--amber);
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-    }
-
+    .field select { width: 100%; padding: 11px 14px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 13px; font-family: inherit; cursor: pointer; transition: all 0.25s; }
+    .field select:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
     .user-cell { display: flex; align-items: center; gap: 12px; }
-    .user-cell .name {
-      font-weight: 800; font-size: 13px;
-      white-space: nowrap; overflow: hidden;
-      text-overflow: ellipsis; max-width: 180px;
-    }
-    .user-cell .username {
-      font-size: 11px; color: var(--amber);
-      direction: ltr; text-align: right; font-weight: 700;
-    }
-
-    /* ✏️ إصلاح عرض الرقم (كان يقتطع +9) */
-    .phone-cell {
-      direction: ltr;
-      text-align: left;
-      font-weight: 600;
-      font-size: 13px;
-      white-space: nowrap;
-      min-width: 130px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.3px;
-    }
-
-    .country-tag {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px;
-      background: var(--bg-2);
-      border-radius: var(--radius-full);
-      font-size: 11px; font-weight: 700;
-      color: var(--text-muted);
-    }
+    .user-cell .name { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+    .user-cell .username { font-size: 11px; color: var(--amber); direction: ltr; text-align: right; font-weight: 700; }
+    .phone-cell { direction: ltr; text-align: left; font-weight: 600; font-size: 13px; white-space: nowrap; min-width: 130px; font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }
+    .country-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--bg-2); border-radius: var(--radius-full); font-size: 11px; font-weight: 700; color: var(--text-muted); }
     .country-tag .flag { font-size: 14px; }
-
+    .password-cell { direction: ltr; text-align: left; font-family: 'Courier New', monospace; font-size: 12px; color: var(--amber); font-weight: 700; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .actions-cell { display: flex; gap: 6px; align-items: center; }
-
-    .action-btn {
-      width: 32px; height: 32px;
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 13px;
-      background: var(--bg-2);
-      color: var(--text-muted);
-      transition: all 0.2s;
-      cursor: pointer; border: none;
-    }
+    .action-btn { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; background: var(--bg-2); color: var(--text-muted); transition: all 0.2s; cursor: pointer; border: none; }
     .action-btn:hover { color: var(--amber); background: var(--card-hover); }
     .action-btn.delete:hover { color: var(--red); background: rgba(239, 68, 68, 0.12); }
     .action-btn.promote:hover { color: var(--green); background: rgba(34, 197, 94, 0.12); }
     .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    .empty-row td {
-      padding: 60px 20px !important;
-      text-align: center; color: var(--text-muted);
-    }
-    .empty-row i {
-      display: block; font-size: 38px;
-      color: var(--amber); opacity: 0.35;
-      margin-bottom: 12px;
-    }
-    .empty-row h3 {
-      font-size: 15px; font-weight: 800;
-      color: var(--text); margin-bottom: 6px;
-    }
-
+    .empty-row td { padding: 60px 20px !important; text-align: center; color: var(--text-muted); }
+    .empty-row i { display: block; font-size: 38px; color: var(--amber); opacity: 0.35; margin-bottom: 12px; }
+    .empty-row h3 { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
     .table-loading { padding: 60px 20px; text-align: center; }
     .table-loading .spinner { margin: 0 auto 12px; }
     .table-loading p { color: var(--text-muted); font-size: 13px; }
 
+    /* ✏️ أنماط الإشعارات */
+    .notif-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
+    .notif-card h3 { font-size: 15px; font-weight: 800; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: var(--amber); }
+    .notif-history-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: var(--radius-sm); background: var(--bg-2); margin-bottom: 10px; border-right: 3px solid var(--amber); }
+    .notif-history-item.type-warning { border-right-color: var(--yellow); }
+    .notif-history-item.type-success { border-right-color: var(--green); }
+    .notif-history-item.type-danger { border-right-color: var(--red); }
+    .notif-history-item .icon { font-size: 18px; color: var(--amber); flex-shrink: 0; margin-top: 2px; }
+    .notif-history-item.type-warning .icon { color: var(--yellow); }
+    .notif-history-item.type-success .icon { color: var(--green); }
+    .notif-history-item.type-danger .icon { color: var(--red); }
+    .notif-history-item .content { flex: 1; min-width: 0; }
+    .notif-history-item .text { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.6; }
+    .notif-history-item .meta { font-size: 11px; color: var(--text-muted); }
+    .notif-history-item .del-btn { width: 28px; height: 28px; border-radius: 50%; background: rgba(239, 68, 68, 0.12); color: var(--red); display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; flex-shrink: 0; }
+    .notif-history-item .del-btn:hover { background: rgba(239, 68, 68, 0.25); }
+
     @media (max-width: 900px) {
-      .sidebar {
-        position: fixed; top: 0; right: 0; bottom: 0;
-        transform: translateX(100%);
-        z-index: 120;
-        box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
-      }
+      .sidebar { position: fixed; top: 0; right: 0; bottom: 0; transform: translateX(100%); z-index: 120; box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5); }
       .sidebar.open { transform: translateX(0); }
       .mobile-header { display: flex; }
       .page { padding: 20px 16px; }
@@ -271,7 +98,6 @@
       .stat-icon { width: 42px; height: 42px; font-size: 18px; }
       .stat-number { font-size: 20px; }
     }
-
     @media (max-width: 520px) {
       .stats-grid { grid-template-columns: 1fr; }
       .toolbar { padding: 12px; }
@@ -310,6 +136,10 @@
         <a href="#statuses" class="nav-item" data-section="statuses">
           <i class="fas fa-circle-notch"></i> الحالات
           <span class="badge badge-amber" id="statusesCountBadge">0</span>
+        </a>
+        <!-- ✏️ قسم الإشعارات الجماعية -->
+        <a href="#notifications" class="nav-item" data-section="notifications">
+          <i class="fas fa-bullhorn"></i> الإشعارات
         </a>
       </nav>
 
@@ -371,7 +201,7 @@
         </div>
 
         <div class="table-wrap">
-          <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px;">
+          <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items: center; gap:8px;">
             <i class="fas fa-clock-rotate-left" style="color:var(--amber);"></i>
             <span style="font-size:14px; font-weight:800;">أحدث المستخدمين</span>
           </div>
@@ -402,7 +232,7 @@
         <div class="page-header">
           <div>
             <h2 class="page-title">كل <span>المستخدمين</span></h2>
-            <p class="page-subtitle">إدارة الحسابات والصلاحيات</p>
+            <p class="page-subtitle">إدارة الحسابات والصلاحيات وكلمات السر</p>
           </div>
           <div class="header-actions">
             <button class="btn btn-ghost" id="exportUsersBtn">
@@ -427,6 +257,7 @@
             <option value="admins">المدراء فقط</option>
             <option value="users">المستخدمون فقط</option>
             <option value="online">المتصلون الآن</option>
+            <option value="password">حسابات محمية بكلمة سر</option>
           </select>
         </div>
 
@@ -438,13 +269,15 @@
                   <th>المستخدم</th>
                   <th>الدولة</th>
                   <th>الرقم</th>
+                  <!-- ✏️ عمود كلمة السر -->
+                  <th>كلمة السر</th>
                   <th>الدور</th>
                   <th>الانضمام</th>
                   <th>الإجراءات</th>
                 </tr>
               </thead>
               <tbody id="usersBody">
-                <tr class="empty-row"><td colspan="6">
+                <tr class="empty-row"><td colspan="7">
                   <i class="fas fa-spinner fa-spin" style="opacity:0.6;"></i>
                   <div>جارٍ التحميل...</div>
                 </td></tr>
@@ -495,7 +328,7 @@
         </div>
 
         <div class="table-wrap">
-          <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px;">
+          <div style="padding:16px 20px; border-bottom:1px solid var(--border); display:flex; align-items: center; gap:8px;">
             <i class="fas fa-fire" style="color:var(--amber);"></i>
             <span style="font-size:14px; font-weight:800;">أكثر المحادثات نشاطاً</span>
           </div>
@@ -556,6 +389,49 @@
         </div>
       </div>
 
+      <!-- ✏️ ============ الإشعارات الجماعية ============ -->
+      <div class="page" id="page-notifications" style="display:none;">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">الإشعارات <span>الجماعية</span></h2>
+            <p class="page-subtitle">إرسال تحذيرات وإشعارات فورية لجميع المستخدمين</p>
+          </div>
+        </div>
+
+        <div class="notif-card">
+          <h3><i class="fas fa-paper-plane"></i> إرسال إشعار جديد</h3>
+
+          <div class="field">
+            <label>نص الإشعار</label>
+            <textarea id="notifText" maxlength="500" placeholder="اكتب نص الإشعار الذي سيظهر لكل المستخدمين..." style="min-height:100px;"></textarea>
+          </div>
+
+          <div class="field">
+            <label>نوع الإشعار</label>
+            <select id="notifType">
+              <option value="info">ℹ️ معلومات</option>
+              <option value="warning">⚠️ تحذير</option>
+              <option value="success">✅ إعلان / نجاح</option>
+              <option value="danger">🚫 خطر / عقوبة</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" id="sendNotifBtn">
+            <i class="fas fa-bullhorn"></i> إرسال للجميع
+          </button>
+        </div>
+
+        <div class="notif-card">
+          <h3><i class="fas fa-history"></i> الإشعارات المُرسلة سابقاً</h3>
+          <div id="notifHistory">
+            <div class="table-loading">
+              <div class="spinner"></div>
+              <p>جارٍ التحميل...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </main>
   </div>
 
@@ -579,7 +455,6 @@
         <div class="hint">حروف إنجليزية وأرقام و _ فقط (3-20 حرفاً)</div>
       </div>
 
-      <!-- ✏️ قائمة الدول بدل الحقول النصية -->
       <div class="field">
         <label>الدولة</label>
         <select id="editCountrySelect">
@@ -591,6 +466,13 @@
       <div class="field">
         <label>رقم الهاتف (بدون رمز الدولة)</label>
         <input type="text" id="editPhone" dir="ltr" style="text-align:left;" placeholder="55123457" maxlength="15">
+      </div>
+
+      <!-- ✏️ حقل كلمة السر -->
+      <div class="field">
+        <label>كلمة السر <small style="color:var(--text-muted);">(اتركها فارغة لإزالتها)</small></label>
+        <input type="text" id="editPassword" dir="ltr" style="text-align:left;" placeholder="••••••••" maxlength="50">
+        <div class="hint">إذا وضعت كلمة سر، لن يستطيع المستخدم الدخول بدونها</div>
       </div>
 
       <div class="modal-actions">
@@ -620,7 +502,6 @@
         <div class="hint">حروف إنجليزية وأرقام و _ فقط (3-20 حرفاً)</div>
       </div>
 
-      <!-- ✏️ قائمة الدول -->
       <div class="field">
         <label>الدولة</label>
         <select id="newCountrySelect">
@@ -631,6 +512,12 @@
       <div class="field">
         <label>رقم الهاتف (بدون رمز الدولة)</label>
         <input type="text" id="newPhone" dir="ltr" style="text-align:left;" placeholder="5XXXXXXXX" maxlength="15">
+      </div>
+
+      <!-- ✏️ حقل كلمة السر -->
+      <div class="field">
+        <label>كلمة السر <small style="color:var(--text-muted);">(اختياري)</small></label>
+        <input type="text" id="newPassword" dir="ltr" style="text-align:left;" placeholder="اتركها فارغة إن لم ترد" maxlength="50">
       </div>
 
       <div class="modal-actions">
@@ -670,7 +557,6 @@
         <strong style="color:var(--amber);">لا يمكن حظر رقم المدير الرئيسي.</strong>
       </p>
 
-      <!-- ✏️ قائمة الدول -->
       <div class="field">
         <label>الدولة</label>
         <select id="banCountrySelect">
@@ -705,9 +591,7 @@
     const ADMIN_PHONE = '55123457';
     const ADMIN_CODE  = '+966';
 
-    /* ✏️ قائمة 50 دولة (نفس قائمة login-v2.html) */
     const COUNTRIES = [
-      /* الدول العربية */
       { flag: '🇸🇦', name: 'السعودية',      code: '+966', region: 'arab' },
       { flag: '🇦🇪', name: 'الإمارات',      code: '+971', region: 'arab' },
       { flag: '🇪🇬', name: 'مصر',           code: '+20',  region: 'arab' },
@@ -730,7 +614,6 @@
       { flag: '🇸🇴', name: 'الصومال',         code: '+252', region: 'arab' },
       { flag: '🇩🇯', name: 'جيبوتي',          code: '+253', region: 'arab' },
       { flag: '🇰🇲', name: 'جزر القمر',       code: '+269', region: 'arab' },
-      /* دول عالمية */
       { flag: '🇹🇷', name: 'تركيا',           code: '+90',  region: 'other' },
       { flag: '🇫🇷', name: 'فرنسا',            code: '+33',  region: 'other' },
       { flag: '🇩🇪', name: 'ألمانيا',          code: '+49',  region: 'other' },
@@ -770,6 +653,7 @@
       stats: null,
       conversations: [],
       statuses: [],
+      notifications: [],
       search: '',
       filter: 'all',
       section: 'dashboard',
@@ -797,7 +681,6 @@
       return `<div class="avatar ${sizeClass}">${esc(initials || '?')}</div>`;
     }
 
-    /* ✏️ هل هذا هو المدير الرئيسي؟ يفحص flag أولاً ثم phone+code */
     function isMainAdminUser(user) {
       if (!user) return false;
       if (user.isMainAdmin === true) return true;
@@ -810,13 +693,10 @@
       if (icon) icon.className = theme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
     }
 
-    /* ✏️ تعبئة قائمة الدول */
     function fillCountrySelect(selectEl, selectedName) {
       selectEl.innerHTML = '<option value="">-- اختر دولة --</option>';
-
       const arab = COUNTRIES.filter(c => c.region === 'arab');
       const other = COUNTRIES.filter(c => c.region === 'other');
-
       const arabGroup = document.createElement('optgroup');
       arabGroup.label = 'الدول العربية';
       arab.forEach(c => {
@@ -826,7 +706,6 @@
         arabGroup.appendChild(opt);
       });
       selectEl.appendChild(arabGroup);
-
       const otherGroup = document.createElement('optgroup');
       otherGroup.label = 'دول أخرى';
       other.forEach(c => {
@@ -836,7 +715,6 @@
         otherGroup.appendChild(opt);
       });
       selectEl.appendChild(otherGroup);
-
       if (selectedName) {
         const match = COUNTRIES.find(c => c.name === selectedName);
         if (match) selectEl.value = selectedName;
@@ -865,7 +743,6 @@
     async function init() {
       if (!Tawasul.auth.requireAuth()) return;
 
-      /* تعبئة قوائم الدول */
       fillCountrySelect(document.getElementById('editCountrySelect'));
       fillCountrySelect(document.getElementById('newCountrySelect'));
       fillCountrySelect(document.getElementById('banCountrySelect'));
@@ -964,6 +841,7 @@
       else if (state.section === 'users') renderUsersTable();
       else if (state.section === 'messages') renderMessagesStats();
       else if (state.section === 'statuses') renderStatusesTable();
+      else if (state.section === 'notifications') renderNotifications();
     }
 
     /* ============================================================
@@ -1049,7 +927,7 @@
     }
 
     /* ============================================================
-       9) جدول المستخدمين
+       9) جدول المستخدمين — مع عمود كلمة السر
        ============================================================ */
     const userSearch = document.getElementById('userSearch');
     const userFilter = document.getElementById('userFilter');
@@ -1072,6 +950,8 @@
       if (state.filter === 'admins') list = list.filter(u => u.isAdmin);
       else if (state.filter === 'users') list = list.filter(u => !u.isAdmin);
       else if (state.filter === 'online') list = list.filter(u => u._online);
+      // ✏️ فلتر جديد: الحسابات المحمية بكلمة سر
+      else if (state.filter === 'password') list = list.filter(u => !!u.password);
 
       if (q) {
         list = list.filter(u =>
@@ -1090,7 +970,7 @@
       });
 
       if (list.length === 0) {
-        usersBody.innerHTML = `<tr class="empty-row"><td colspan="6">
+        usersBody.innerHTML = `<tr class="empty-row"><td colspan="7">
           <i class="fas fa-user-slash"></i>
           <h3>لا توجد نتائج</h3>
           <div>لم نعثر على مستخدمين مطابقين للبحث</div>
@@ -1104,6 +984,10 @@
         const targetUid = uid(u);
         const isSelf = targetUid === myUid;
         const isMainAdmin = isMainAdminUser(u);
+        // ✏️ عرض كلمة السر
+        const passwordCell = u.password
+          ? `<code class="password-cell" title="كلمة السر">${esc(u.password)}</code>`
+          : `<span style="color:var(--text-muted); font-size:12px;">— بدون —</span>`;
 
         return `
           <tr>
@@ -1127,6 +1011,8 @@
               </span>
             </td>
             <td class="phone-cell">${esc(u.countryCode)} ${esc(u.phone)}</td>
+            <!-- ✏️ عمود كلمة السر -->
+            <td>${passwordCell}</td>
             <td>
               ${u._online
                 ? '<span class="badge badge-green"><i class="fas fa-circle" style="font-size:7px;"></i> متصل</span>'
@@ -1171,10 +1057,8 @@
     usersBody.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn || btn.disabled) return;
-
       const action = btn.dataset.action;
       const targetUid = btn.dataset.uid;
-
       if (action === 'edit') openEditUser(targetUid);
       else if (action === 'promote') promoteUser(targetUid);
       else if (action === 'demote') demoteUser(targetUid);
@@ -1191,8 +1075,8 @@
       document.getElementById('editName').value = user.name;
       document.getElementById('editUsername').value = user.username;
       document.getElementById('editPhone').value = user.phone || '';
-
-      /* ✏️ تحديد الدولة في القائمة */
+      // ✏️ تعبئة كلمة السر الحالية
+      document.getElementById('editPassword').value = user.password || '';
       fillCountrySelect(document.getElementById('editCountrySelect'), user.country || '');
 
       showModal('editUserModal');
@@ -1204,17 +1088,15 @@
       const newUsername = document.getElementById('editUsername').value.trim().toLowerCase();
       const countryName = document.getElementById('editCountrySelect').value;
       const newPhone = document.getElementById('editPhone').value.trim();
+      // ✏️ كلمة السر الجديدة
+      const newPassword = document.getElementById('editPassword').value.trim();
 
-      if (newName.length < 2) {
-        Tawasul.ui.toast('الاسم قصير جداً', 'error'); return;
-      }
+      if (newName.length < 2) { Tawasul.ui.toast('الاسم قصير جداً', 'error'); return; }
       if (!/^[a-zA-Z0-9_]{3,20}$/.test(newUsername)) {
         Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error'); return;
       }
       const matchedCountry = countryByName(countryName);
-      if (!matchedCountry) {
-        Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return;
-      }
+      if (!matchedCountry) { Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return; }
       if (!/^\d{7,15}$/.test(newPhone)) {
         Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error'); return;
       }
@@ -1231,7 +1113,9 @@
           countryCode: matchedCountry.code,
           phone: newPhone,
           country: matchedCountry.name,
-          countryFlag: matchedCountry.flag
+          countryFlag: matchedCountry.flag,
+          // ✏️ إرسال كلمة السر (فارغة = إزالتها)
+          password: newPassword === '' ? null : newPassword
         });
 
         const idx = state.users.findIndex(u => uid(u) === targetUid);
@@ -1261,7 +1145,7 @@
       }
     });
 
-    /* ---------- ترقية ---------- */
+    /* ---------- ترقية / تخفيض ---------- */
     async function promoteUser(targetUid) {
       try {
         await Tawasul.put(`/api/admin/users/${encodeURIComponent(targetUid)}`, { isAdmin: true });
@@ -1269,12 +1153,9 @@
         if (idx >= 0) state.users[idx].isAdmin = true;
         renderAll();
         Tawasul.ui.toast('تم ترقية المستخدم إلى مدير', 'success');
-      } catch (err) {
-        Tawasul.ui.toast(err.message || 'فشل الترقية', 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل الترقية', 'error'); }
     }
 
-    /* ---------- إلغاء ترقية ---------- */
     async function demoteUser(targetUid) {
       try {
         await Tawasul.put(`/api/admin/users/${encodeURIComponent(targetUid)}`, { isAdmin: false });
@@ -1282,27 +1163,16 @@
         if (idx >= 0) state.users[idx].isAdmin = false;
         renderAll();
         Tawasul.ui.toast('تم إلغاء صلاحية الإدارة', 'success');
-      } catch (err) {
-        Tawasul.ui.toast(err.message || 'فشل إلغاء الصلاحية', 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل إلغاء الصلاحية', 'error'); }
     }
 
-    /* ---------- حظر رقم (من صف المستخدم) ---------- */
+    /* ---------- حظر رقم ---------- */
     function openBanModalForUser(targetUid) {
       const user = state.users.find(u => uid(u) === targetUid);
       if (!user) return;
-
-      if (isMainAdminUser(user)) {
-        Tawasul.ui.toast('لا يمكن حظر المدير الرئيسي', 'error');
-        return;
-      }
-
+      if (isMainAdminUser(user)) { Tawasul.ui.toast('لا يمكن حظر المدير الرئيسي', 'error'); return; }
       const myUid = uid(state.me);
-      if (targetUid === myUid) {
-        Tawasul.ui.toast('لا يمكنك حظر نفسك', 'error');
-        return;
-      }
-
+      if (targetUid === myUid) { Tawasul.ui.toast('لا يمكنك حظر نفسك', 'error'); return; }
       document.getElementById('banTargetUid').value = targetUid;
       fillCountrySelect(document.getElementById('banCountrySelect'), user.country || '');
       document.getElementById('banPhone').value = user.phone || '';
@@ -1310,7 +1180,6 @@
       showModal('banModal');
     }
 
-    /* ---------- حظر رقم (يدوي) ---------- */
     document.getElementById('banNumberBtn').addEventListener('click', () => {
       document.getElementById('banTargetUid').value = '';
       fillCountrySelect(document.getElementById('banCountrySelect'));
@@ -1326,21 +1195,13 @@
       const reason = document.getElementById('banReason').value.trim();
 
       const matchedCountry = countryByName(countryName);
-      if (!matchedCountry) {
-        Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return;
-      }
-      if (!/^\d{7,15}$/.test(phone)) {
-        Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً', 'error'); return;
-      }
-
-      /* ✏️ منع حظر المدير الرئيسي */
+      if (!matchedCountry) { Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return; }
+      if (!/^\d{7,15}$/.test(phone)) { Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً', 'error'); return; }
       if (matchedCountry.code === ADMIN_CODE && phone === ADMIN_PHONE) {
-        Tawasul.ui.toast('لا يمكن حظر المدير الرئيسي', 'error');
-        return;
+        Tawasul.ui.toast('لا يمكن حظر المدير الرئيسي', 'error'); return;
       }
       if (matchedCountry.code === state.me.countryCode && phone === state.me.phone) {
-        Tawasul.ui.toast('لا يمكنك حظر نفسك', 'error');
-        return;
+        Tawasul.ui.toast('لا يمكنك حظر نفسك', 'error'); return;
       }
 
       const btn = document.getElementById('saveBanBtn');
@@ -1351,47 +1212,31 @@
       try {
         const payload = { countryCode: matchedCountry.code, phone, reason };
         if (targetUid) payload.targetUid = targetUid;
-
         await Tawasul.post('/api/admin/ban', payload);
         closeModal('banModal');
-
         state.users = state.users.filter(u => !(u.countryCode === matchedCountry.code && u.phone === phone));
         renderAll();
         Tawasul.ui.toast('تم حظر الرقم', 'success');
-
-      } catch (err) {
-        Tawasul.ui.toast(err.message || 'فشل الحظر', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = original;
-      }
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل الحظر', 'error'); }
+      finally { btn.disabled = false; btn.innerHTML = original; }
     });
 
-    /* ---------- حذف (تأكيد) ---------- */
+    /* ---------- حذف ---------- */
     function confirmDeleteUser(targetUid) {
       const user = state.users.find(u => uid(u) === targetUid);
       if (!user) return;
-
-      if (isMainAdminUser(user)) {
-        Tawasul.ui.toast('لا يمكن حذف مدير المنصة الرئيسي', 'error');
-        return;
-      }
-
+      if (isMainAdminUser(user)) { Tawasul.ui.toast('لا يمكن حذف مدير المنصة الرئيسي', 'error'); return; }
       document.getElementById('confirmTitle').textContent = 'حذف المستخدم';
       document.getElementById('confirmMessage').textContent =
         `سيتم حذف "${user.name}" (@${user.username}) وجميع رسائله وحالاته. لا يمكن التراجع.`;
-
       state.confirmCallback = async () => {
         try {
           await Tawasul.del(`/api/admin/users/${encodeURIComponent(targetUid)}`);
           state.users = state.users.filter(u => uid(u) !== targetUid);
           renderAll();
           Tawasul.ui.toast('تم حذف المستخدم', 'success');
-        } catch (err) {
-          Tawasul.ui.toast(err.message || 'فشل الحذف', 'error');
-        }
+        } catch (err) { Tawasul.ui.toast(err.message || 'فشل الحذف', 'error'); }
       };
-
       showModal('confirmModal');
     }
 
@@ -1401,6 +1246,8 @@
       document.getElementById('newUsername').value = '';
       fillCountrySelect(document.getElementById('newCountrySelect'));
       document.getElementById('newPhone').value = '';
+      // ✏️ مسح حقل كلمة السر
+      document.getElementById('newPassword').value = '';
       showModal('addUserModal');
     });
 
@@ -1409,17 +1256,15 @@
       const username = document.getElementById('newUsername').value.trim().toLowerCase();
       const countryName = document.getElementById('newCountrySelect').value;
       const phone = document.getElementById('newPhone').value.trim();
+      // ✏️ كلمة السر
+      const password = document.getElementById('newPassword').value.trim();
 
-      if (name.length < 2) {
-        Tawasul.ui.toast('الاسم قصير جداً', 'error'); return;
-      }
+      if (name.length < 2) { Tawasul.ui.toast('الاسم قصير جداً', 'error'); return; }
       if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
         Tawasul.ui.toast('اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _', 'error'); return;
       }
       const matchedCountry = countryByName(countryName);
-      if (!matchedCountry) {
-        Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return;
-      }
+      if (!matchedCountry) { Tawasul.ui.toast('اختر دولة من القائمة', 'error'); return; }
       if (!/^\d{7,15}$/.test(phone)) {
         Tawasul.ui.toast('رقم الهاتف: 7-15 رقماً (بدون رمز الدولة)', 'error'); return;
       }
@@ -1430,26 +1275,24 @@
       btn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الإضافة...';
 
       try {
-        const newUserData = await Tawasul.post('/api/admin/users', {
+        const payload = {
           countryCode: matchedCountry.code,
           phone,
           country: matchedCountry.name,
           countryFlag: matchedCountry.flag,
           name,
           username
-        });
+        };
+        // ✏️ إرسال كلمة السر إن وُجدت
+        if (password) payload.password = password;
 
+        const newUserData = await Tawasul.post('/api/admin/users', payload);
         state.users.push(newUserData.user);
         closeModal('addUserModal');
         renderAll();
         Tawasul.ui.toast('تمت إضافة المستخدم', 'success');
-
-      } catch (err) {
-        Tawasul.ui.toast(err.message || 'فشل الإضافة', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-      }
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل الإضافة', 'error'); }
+      finally { btn.disabled = false; btn.innerHTML = originalHtml; }
     });
 
     /* ---------- تصدير ---------- */
@@ -1471,7 +1314,6 @@
     async function renderMessagesStats() {
       const s = state.stats;
       if (!s) return;
-
       document.getElementById('totalMsgsCount').textContent = s.messagesCount || 0;
       document.getElementById('totalConvsCount').textContent = s.conversationsCount || 0;
       document.getElementById('totalImagesCount').textContent = s.imagesCount || 0;
@@ -1516,7 +1358,6 @@
             </td>
           </tr>
         `).join('');
-
       } catch (err) {
         console.error('[admin/conversations]', err);
         document.getElementById('convsBody').innerHTML = `<tr class="empty-row"><td colspan="4">
@@ -1537,7 +1378,6 @@
         .sort((a, b) => b.timestamp - a.timestamp);
 
       const body = document.getElementById('statusesBody');
-
       if (statuses.length === 0) {
         body.innerHTML = `<tr class="empty-row"><td colspan="4">
           <i class="fas fa-circle-notch"></i>
@@ -1554,7 +1394,6 @@
           : `<span style="color:var(--text-muted); font-size:12px;">
               ${esc((s.text || '').slice(0, 40))}${(s.text || '').length > 40 ? '…' : ''}
             </span>`;
-
         return `
           <tr>
             <td>
@@ -1586,36 +1425,100 @@
       const btn = e.target.closest('[data-del-status]');
       if (!btn) return;
       const id = btn.dataset.delStatus;
-
       if (!confirm('حذف هذه الحالة؟')) return;
-
       try {
         await Tawasul.del(`/api/statuses/${encodeURIComponent(id)}`);
         state.statuses = state.statuses.filter(s => String(s.id) !== id);
         renderStatusesTable();
         updateBadges();
         Tawasul.ui.toast('تم حذف الحالة', 'success');
-      } catch (err) {
-        Tawasul.ui.toast(err.message || 'فشل الحذف', 'error');
-      }
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل الحذف', 'error'); }
     });
 
     document.getElementById('clearExpiredStatusesBtn').addEventListener('click', async () => {
       if (!confirm('حذف جميع الحالات المنتهية (أكثر من 24 ساعة)؟')) return;
-
       try {
         const result = await Tawasul.del('/api/admin/statuses/expired');
         Tawasul.ui.toast(`تم حذف ${result.removed} حالة منتهية`, 'success');
         state.stats = await Tawasul.get('/api/admin/stats');
         updateBadges();
         renderStatusesTable();
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل الحذف', 'error'); }
+    });
+
+    /* ============================================================
+       ✏️ 12) الإشعارات الجماعية
+       ============================================================ */
+    async function renderNotifications() {
+      const history = document.getElementById('notifHistory');
+      try {
+        // جلب الإشعارات الحالية من الخادم
+        const { notifications } = await Tawasul.get('/api/admin/notification/current');
+        // ملاحظة: هذا يعرض آخر 3 فقط. لعرض كل الإشعارات نحتاج endpoint آخر
+        // لكن كافٍ للعرض السريع
+        const all = notifications || [];
+        state.notifications = all;
+
+        if (all.length === 0) {
+          history.innerHTML = `<div class="empty-state" style="padding:30px;"><i class="fas fa-bell-slash"></i><p>لا توجد إشعارات سابقة</p></div>`;
+          return;
+        }
+
+        const icons = { info: 'fa-circle-info', warning: 'fa-triangle-exclamation', success: 'fa-circle-check', danger: 'fa-skull-crossbones' };
+        history.innerHTML = all.map(n => `
+          <div class="notif-history-item type-${n.type || 'info'}">
+            <i class="fas ${icons[n.type] || 'fa-bell'} icon"></i>
+            <div class="content">
+              <div class="text">${esc(n.text)}</div>
+              <div class="meta">${Tawasul.ui.formatRelative(n.createdAt)} • بواسطة ${esc(n.createdBy || 'المدير')}</div>
+            </div>
+            <button class="del-btn" data-del-notif="${esc(n.id)}" title="حذف">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        `).join('');
+
+        history.querySelectorAll('[data-del-notif]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('حذف هذا الإشعار من عند جميع المستخدمين؟')) return;
+            try {
+              await Tawasul.del(`/api/admin/notification/${encodeURIComponent(btn.dataset.delNotif)}`);
+              Tawasul.ui.toast('تم حذف الإشعار', 'success');
+              renderNotifications();
+            } catch (err) { Tawasul.ui.toast(err.message, 'error'); }
+          });
+        });
       } catch (err) {
-        Tawasul.ui.toast(err.message || 'فشل الحذف', 'error');
+        console.error('[notifications]', err);
+        history.innerHTML = `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>${esc(err.message || 'فشل التحميل')}</p></div>`;
+      }
+    }
+
+    document.getElementById('sendNotifBtn').addEventListener('click', async () => {
+      const text = document.getElementById('notifText').value.trim();
+      const type = document.getElementById('notifType').value;
+      if (!text) { Tawasul.ui.toast('اكتب نص الإشعار', 'error'); return; }
+
+      const btn = document.getElementById('sendNotifBtn');
+      const original = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner spinner-sm"></span> جارٍ الإرسال...';
+
+      try {
+        await Tawasul.post('/api/admin/notification', { text, type });
+        document.getElementById('notifText').value = '';
+        Tawasul.ui.toast('✅ تم إرسال الإشعار لجميع المستخدمين', 'success', 4000);
+        renderNotifications();
+      } catch (err) {
+        Tawasul.ui.toast(err.message || 'فشل الإرسال', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = original;
       }
     });
 
     /* ============================================================
-       12) نوافذ عامة
+       13) النوافذ العامة
        ============================================================ */
     function showModal(id) {
       document.getElementById(id).classList.add('show');
@@ -1643,9 +1546,7 @@
     });
 
     document.getElementById('confirmOk').addEventListener('click', async () => {
-      if (typeof state.confirmCallback === 'function') {
-        await state.confirmCallback();
-      }
+      if (typeof state.confirmCallback === 'function') await state.confirmCallback();
       state.confirmCallback = null;
       closeModal('confirmModal');
     });
@@ -1658,7 +1559,7 @@
     });
 
     /* ============================================================
-       13) الشريط الجانبي على الجوال
+       14) الشريط الجانبي على الجوال
        ============================================================ */
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('overlay');
@@ -1677,14 +1578,13 @@
     }
 
     /* ============================================================
-       14) أزرار الرأس
+       15) أزرار الرأس
        ============================================================ */
     document.getElementById('refreshBtn').addEventListener('click', async () => {
       const icon = document.querySelector('#refreshBtn i');
       icon.style.transition = 'transform 0.5s';
       icon.style.transform = 'rotate(360deg)';
       setTimeout(() => { icon.style.transform = ''; }, 500);
-
       await loadAllData();
       Tawasul.ui.toast('تم التحديث', 'success', 1500);
     });
@@ -1701,7 +1601,7 @@
     });
 
     /* ============================================================
-       15) رسم كل شيء
+       16) رسم كل شيء
        ============================================================ */
     function renderAll() {
       updateBadges();
@@ -1709,7 +1609,7 @@
     }
 
     /* ============================================================
-       16) بدء التطبيق
+       17) بدء التطبيق
        ============================================================ */
     document.addEventListener('DOMContentLoaded', init);
   </script>
