@@ -39,8 +39,10 @@ const OLD_ADMIN_CODE  = '+967';
 
 const REPORTS_THRESHOLD = 50;
 
-const DATA_DIR   = path.join(__dirname, 'data');
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const STORAGE_ROOT = process.env.STORAGE_DIR || __dirname;
+const DATA_DIR     = path.join(STORAGE_ROOT, 'data');
+const UPLOAD_DIR   = path.join(STORAGE_ROOT, 'uploads');
+
 if (!fs.existsSync(DATA_DIR))   fs.mkdirSync(DATA_DIR,   { recursive: true });
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
