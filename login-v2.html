@@ -11,295 +11,101 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
   <link rel="stylesheet" href="style.css">
 
   <style>
     body { min-height: 100vh; position: relative; }
-
     .bg-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-    .bg-decor::before, .bg-decor::after {
-      content: ''; position: absolute; border-radius: 50%;
-      filter: blur(80px); opacity: 0.35;
-    }
-    .bg-decor::before {
-      width: 500px; height: 500px; background: var(--amber);
-      top: -180px; right: -120px;
-      animation: floatBlob 14s ease-in-out infinite alternate;
-    }
-    .bg-decor::after {
-      width: 400px; height: 400px; background: var(--amber-dark);
-      bottom: -140px; left: -100px;
-      animation: floatBlob 18s ease-in-out infinite alternate-reverse;
-    }
+    .bg-decor::before, .bg-decor::after { content: ''; position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.35; }
+    .bg-decor::before { width: 500px; height: 500px; background: var(--amber); top: -180px; right: -120px; animation: floatBlob 14s ease-in-out infinite alternate; }
+    .bg-decor::after { width: 400px; height: 400px; background: var(--amber-dark); bottom: -140px; left: -100px; animation: floatBlob 18s ease-in-out infinite alternate-reverse; }
     @keyframes floatBlob {
       0%   { transform: translate(0, 0) scale(1); }
       100% { transform: translate(40px, -30px) scale(1.15); }
     }
-
-    .theme-toggle-btn {
-      position: fixed; top: 22px; left: 22px;
-      width: 46px; height: 46px; border-radius: 50%;
-      background: var(--card); border: 1px solid var(--border);
-      color: var(--amber); font-size: 17px;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-      z-index: 100; transition: all 0.3s;
-    }
+    .theme-toggle-btn { position: fixed; top: 22px; left: 22px; width: 46px; height: 46px; border-radius: 50%; background: var(--card); border: 1px solid var(--border); color: var(--amber); font-size: 17px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); z-index: 100; transition: all 0.3s; }
     .theme-toggle-btn:hover { transform: rotate(-15deg) scale(1.05); }
-
-    .auth-container {
-      min-height: 100vh;
-      display: flex; align-items: center; justify-content: center;
-      padding: 24px; position: relative; z-index: 2;
-    }
-
-    .auth-card {
-      width: 100%; max-width: 480px;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius-xl);
-      padding: 40px 32px;
-      box-shadow: var(--shadow-lg);
-      position: relative; overflow: hidden;
-    }
-    .auth-card::before {
-      content: '';
-      position: absolute; top: 0; right: 0; left: 0; height: 4px;
-      background: linear-gradient(90deg, transparent, var(--amber), transparent);
-    }
-
-    .brand {
-      display: flex; flex-direction: column; align-items: center;
-      gap: 10px; margin-bottom: 28px; text-align: center;
-    }
-    .brand-mark {
-      width: 60px; height: 60px;
-      background: linear-gradient(135deg, var(--amber), var(--amber-dark));
-      border-radius: 18px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 28px; font-weight: 900; color: #1C1917;
-      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.4);
-    }
+    .auth-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; position: relative; z-index: 2; }
+    .auth-card { width: 100%; max-width: 480px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 40px 32px; box-shadow: var(--shadow-lg); position: relative; overflow: hidden; }
+    .auth-card::before { content: ''; position: absolute; top: 0; right: 0; left: 0; height: 4px; background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+    .brand { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 28px; text-align: center; }
+    .brand-mark { width: 60px; height: 60px; background: linear-gradient(135deg, var(--amber), var(--amber-dark)); border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; color: #1C1917; box-shadow: 0 8px 24px rgba(245, 158, 11, 0.4); }
     .brand h1 { font-size: 24px; font-weight: 900; color: var(--amber); line-height: 1; }
     .brand p { font-size: 13px; color: var(--text-muted); }
-
-    .progress {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 32px; gap: 6px;
-    }
-    .progress-step {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; gap: 6px; position: relative;
-    }
-    .progress-dot {
-      width: 30px; height: 30px; border-radius: 50%;
-      background: var(--bg-3); color: var(--text-muted);
-      font-size: 13px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center;
-      transition: all 0.35s; position: relative; z-index: 2;
-    }
-    .progress-step span {
-      font-size: 11px; font-weight: 600; color: var(--text-muted);
-      transition: color 0.3s;
-    }
-    .progress-step.active .progress-dot {
-      background: var(--amber); color: #1C1917;
-      transform: scale(1.15);
-      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.2);
-    }
+    .progress { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; gap: 6px; }
+    .progress-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+    .progress-dot { width: 30px; height: 30px; border-radius: 50%; background: var(--bg-3); color: var(--text-muted); font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; transition: all 0.35s; position: relative; z-index: 2; }
+    .progress-step span { font-size: 11px; font-weight: 600; color: var(--text-muted); transition: color 0.3s; }
+    .progress-step.active .progress-dot { background: var(--amber); color: #1C1917; transform: scale(1.15); box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.2); }
     .progress-step.active span { color: var(--amber); font-weight: 700; }
     .progress-step.done .progress-dot { background: var(--amber-dark); color: #1C1917; }
     .progress-step.done span { color: var(--amber-dark); }
-    .progress-step:not(:last-child)::after {
-      content: '';
-      position: absolute; top: 15px; right: -50%;
-      width: 100%; height: 2px; background: var(--bg-3); z-index: 1;
-    }
+    .progress-step:not(:last-child)::after { content: ''; position: absolute; top: 15px; right: -50%; width: 100%; height: 2px; background: var(--bg-3); z-index: 1; }
     .progress-step.done:not(:last-child)::after { background: var(--amber-dark); }
-
     .step { display: none; animation: stepIn 0.4s ease; }
     .step.active { display: block; }
     @keyframes stepIn {
       from { opacity: 0; transform: translateY(14px); }
       to   { opacity: 1; transform: translateY(0); }
     }
-
-    .step-title {
-      font-size: 22px; font-weight: 800;
-      margin-bottom: 8px; text-align: center;
-    }
-    .step-desc {
-      font-size: 14px; color: var(--text-muted);
-      text-align: center; margin-bottom: 24px; line-height: 1.7;
-    }
-
-    .back-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: var(--radius-full);
-      background: var(--bg-2); border: 1px solid var(--border);
-      color: var(--text-muted); font-size: 12px; font-weight: 600;
-      margin-bottom: 18px; transition: all 0.25s; cursor: pointer;
-    }
+    .step-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; text-align: center; }
+    .step-desc { font-size: 14px; color: var(--text-muted); text-align: center; margin-bottom: 24px; line-height: 1.7; }
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-full); background: var(--bg-2); border: 1px solid var(--border); color: var(--text-muted); font-size: 12px; font-weight: 600; margin-bottom: 18px; transition: all 0.25s; cursor: pointer; }
     .back-btn:hover { color: var(--amber); border-color: var(--amber); }
-
     .country-search { position: relative; margin-bottom: 14px; }
-    .country-search i {
-      position: absolute; right: 16px; top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-muted); font-size: 14px; pointer-events: none;
-    }
-    .country-search input {
-      width: 100%; padding: 13px 44px 13px 16px;
-      background: var(--bg-2); border: 1px solid var(--border);
-      border-radius: var(--radius-full);
-      color: var(--text); font-size: 14px; transition: all 0.3s;
-    }
-    .country-search input:focus {
-      outline: none; border-color: var(--amber);
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-    }
-
-    .country-list {
-      max-height: 300px; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 6px;
-      margin-bottom: 20px; padding-left: 4px;
-    }
-    .country-group-title {
-      font-size: 11px; font-weight: 800;
-      color: var(--amber); padding: 8px 4px 4px;
-      text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .country-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 11px 14px;
-      background: var(--bg-2);
-      border: 1px solid transparent;
-      border-radius: var(--radius-sm);
-      font-size: 14px; font-weight: 600;
-      transition: all 0.2s; text-align: right;
-      cursor: pointer; width: 100%;
-    }
+    .country-search i { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; pointer-events: none; }
+    .country-search input { width: 100%; padding: 13px 44px 13px 16px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--text); font-size: 14px; transition: all 0.3s; }
+    .country-search input:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+    .country-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; padding-left: 4px; }
+    .country-group-title { font-size: 11px; font-weight: 800; color: var(--amber); padding: 8px 4px 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .country-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--bg-2); border: 1px solid transparent; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; transition: all 0.2s; text-align: right; cursor: pointer; width: 100%; }
     .country-item:hover { background: var(--card-hover); border-color: var(--border); }
-    .country-item.selected {
-      background: rgba(245, 158, 11, 0.12);
-      border-color: var(--amber); color: var(--amber);
-    }
+    .country-item.selected { background: rgba(245, 158, 11, 0.12); border-color: var(--amber); color: var(--amber); }
     .country-item .flag { font-size: 22px; }
     .country-item .name { flex: 1; }
-    .country-item .code {
-      font-size: 13px; color: var(--text-muted);
-      font-weight: 700; direction: ltr;
-    }
+    .country-item .code { font-size: 13px; color: var(--text-muted); font-weight: 700; direction: ltr; }
     .country-item.selected .code { color: var(--amber); }
-
-    .selected-country-badge {
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 8px 14px;
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-full);
-      font-size: 13px; font-weight: 700;
-      color: var(--amber);
-      margin: 0 auto 20px;
-      justify-content: center; width: fit-content;
-    }
+    .selected-country-badge { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; background: rgba(245, 158, 11, 0.12); border: 1px solid var(--border); border-radius: var(--radius-full); font-size: 13px; font-weight: 700; color: var(--amber); margin: 0 auto 20px; justify-content: center; width: fit-content; }
     .selected-country-badge .flag { font-size: 18px; }
     .selected-country-badge .code { direction: ltr; font-weight: 800; }
-
-    .phone-input-wrap {
-      display: flex; align-items: stretch;
-      background: var(--bg-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden; margin-bottom: 10px;
-      transition: all 0.3s;
-    }
-    .phone-input-wrap:focus-within {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-    }
-    .phone-prefix {
-      display: flex; align-items: center;
-      padding: 0 16px;
-      background: var(--bg-3); color: var(--amber);
-      font-weight: 800; font-size: 15px; direction: ltr;
-      border-left: 1px solid var(--border);
-    }
-    .phone-input-wrap input {
-      flex: 1; padding: 16px 14px;
-      background: transparent; border: none;
-      color: var(--text); font-size: 16px; font-weight: 600;
-      direction: ltr; text-align: right;
-      letter-spacing: 1px; font-family: inherit;
-    }
+    .phone-input-wrap { display: flex; align-items: stretch; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; transition: all 0.3s; }
+    .phone-input-wrap:focus-within { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+    .phone-prefix { display: flex; align-items: center; padding: 0 16px; background: var(--bg-3); color: var(--amber); font-weight: 800; font-size: 15px; direction: ltr; border-left: 1px solid var(--border); }
+    .phone-input-wrap input { flex: 1; padding: 16px 14px; background: transparent; border: none; color: var(--text); font-size: 16px; font-weight: 600; direction: ltr; text-align: right; letter-spacing: 1px; font-family: inherit; }
     .phone-input-wrap input:focus { outline: none; }
-    .phone-input-wrap input::placeholder {
-      color: var(--text-muted); font-weight: 400; letter-spacing: 0;
-    }
-
-    .username-wrap {
-      display: flex; align-items: stretch;
-      background: var(--bg-2); border: 1px solid var(--border);
-      border-radius: var(--radius); overflow: hidden;
-      margin-bottom: 10px; transition: all 0.3s;
-    }
-    .username-wrap:focus-within {
-      border-color: var(--amber);
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-    }
-    .username-at {
-      display: flex; align-items: center; justify-content: center;
-      padding: 0 14px;
-      background: var(--bg-3); color: var(--amber);
-      font-weight: 800; font-size: 16px;
-      border-left: 1px solid var(--border);
-    }
-    .username-wrap input {
-      flex: 1; padding: 15px 12px;
-      background: transparent; border: none;
-      color: var(--text); font-size: 15px; font-weight: 600;
-      direction: ltr; text-align: right; font-family: inherit;
-    }
+    .phone-input-wrap input::placeholder { color: var(--text-muted); font-weight: 400; letter-spacing: 0; }
+    .username-wrap { display: flex; align-items: stretch; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; transition: all 0.3s; }
+    .username-wrap:focus-within { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+    .username-at { display: flex; align-items: center; justify-content: center; padding: 0 14px; background: var(--bg-3); color: var(--amber); font-weight: 800; font-size: 16px; border-left: 1px solid var(--border); }
+    .username-wrap input { flex: 1; padding: 15px 12px; background: transparent; border: none; color: var(--text); font-size: 15px; font-weight: 600; direction: ltr; text-align: right; font-family: inherit; }
     .username-wrap input:focus { outline: none; }
-
-    .refresh-btn {
-      padding: 0 14px; color: var(--text-muted);
-      font-size: 16px; transition: all 0.3s; cursor: pointer;
-    }
+    .refresh-btn { padding: 0 14px; color: var(--text-muted); font-size: 16px; transition: all 0.3s; cursor: pointer; }
     .refresh-btn:hover { color: var(--amber); transform: rotate(90deg); }
-
-    .username-status {
-      font-size: 12px; font-weight: 600;
-      margin-bottom: 10px; min-height: 18px;
-      display: flex; align-items: center; gap: 6px;
-    }
+    .username-status { font-size: 12px; font-weight: 600; margin-bottom: 10px; min-height: 18px; display: flex; align-items: center; gap: 6px; }
     .username-status.available { color: var(--green); }
     .username-status.taken { color: var(--red); }
     .username-status.checking { color: var(--text-muted); }
-
     .success-box { text-align: center; padding: 12px 0; }
-    .success-icon {
-      width: 84px; height: 84px;
-      margin: 0 auto 20px;
-      background: linear-gradient(135deg, var(--amber), var(--amber-dark));
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 38px; color: #1C1917;
-      box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.15), 0 12px 32px rgba(245, 158, 11, 0.4);
-      animation: successPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
+    .success-icon { width: 84px; height: 84px; margin: 0 auto 20px; background: linear-gradient(135deg, var(--amber), var(--amber-dark)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 38px; color: #1C1917; box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.15), 0 12px 32px rgba(245, 158, 11, 0.4); animation: successPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
     @keyframes successPop {
       0%   { transform: scale(0); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .success-box h2 {
-      font-size: 22px; font-weight: 900;
-      margin-bottom: 8px; color: var(--amber);
-    }
-    .success-box p {
-      color: var(--text-muted); font-size: 14px;
-      margin-bottom: 20px; line-height: 1.7;
-    }
+    .success-box h2 { font-size: 22px; font-weight: 900; margin-bottom: 8px; color: var(--amber); }
+    .success-box p { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; line-height: 1.7; }
+
+    /* ✏️ أنماط حقل كلمة السر */
+    .password-wrap { display: flex; align-items: stretch; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; transition: all 0.3s; }
+    .password-wrap:focus-within { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+    .password-wrap input { flex: 1; padding: 15px 14px; background: transparent; border: none; color: var(--text); font-size: 15px; font-weight: 600; direction: ltr; text-align: right; font-family: inherit; }
+    .password-wrap input:focus { outline: none; }
+    .password-toggle { padding: 0 14px; color: var(--text-muted); font-size: 15px; cursor: pointer; background: transparent; border: none; transition: color 0.2s; }
+    .password-toggle:hover { color: var(--amber); }
+    .password-hint { font-size: 12px; color: var(--text-muted); background: var(--bg-2); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; line-height: 1.7; display: flex; align-items: flex-start; gap: 8px; }
+    .password-hint i { color: var(--amber); margin-top: 2px; flex-shrink: 0; }
+    .password-error { color: var(--red); font-size: 12px; font-weight: 700; text-align: center; min-height: 18px; margin-bottom: 10px; }
+    .skip-btn { display: block; width: 100%; padding: 12px; margin-top: 10px; background: transparent; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--text-muted); font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.25s; }
+    .skip-btn:hover { border-color: var(--amber); color: var(--amber); background: rgba(245, 158, 11, 0.05); }
 
     @media (max-width: 520px) {
       .auth-card { padding: 32px 22px; border-radius: var(--radius-lg); }
@@ -369,7 +175,7 @@
         </button>
       </div>
 
-      <!-- الخطوة 2: الرقم -->
+      <!-- الخطوة 2: الرقم (+ كلمة السر اختياري) -->
       <div class="step" data-step="2">
         <button class="back-btn" data-back="1">
           <i class="fas fa-arrow-right"></i> رجوع
@@ -390,12 +196,27 @@
                  inputmode="numeric" autocomplete="tel" maxlength="15">
         </div>
 
+        <!-- ✏️ حقل كلمة السر — يظهر فقط إذا كان الحساب محمياً -->
+        <div id="loginPasswordSection" style="display:none;">
+          <div class="password-hint">
+            <i class="fas fa-lock"></i>
+            <span>هذا الحساب محمي بكلمة سر. أدخلها للمتابعة.</span>
+          </div>
+          <div class="password-wrap">
+            <input type="password" id="loginPasswordInput" placeholder="كلمة السر" autocomplete="current-password">
+            <button type="button" class="password-toggle" id="toggleLoginPassword">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <div class="password-error" id="loginPasswordError"></div>
+        </div>
+
         <button class="btn btn-primary btn-block" id="phoneNext" disabled>
           موافق <i class="fas fa-arrow-left"></i>
         </button>
       </div>
 
-      <!-- الخطوة 3: الاسم -->
+      <!-- الخطوة 3: الاسم (+ كلمة سر اختيارية) -->
       <div class="step" data-step="3">
         <button class="back-btn" data-back="2">
           <i class="fas fa-arrow-right"></i> رجوع
@@ -408,6 +229,24 @@
           <input type="text" id="nameInput" class="input"
                  placeholder="مثال: أحمد محمد"
                  maxlength="40" autocomplete="name">
+        </div>
+
+        <!-- ✏️ كلمة سر اختيارية للحساب الجديد -->
+        <div style="margin-top:16px;">
+          <label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">
+            <i class="fas fa-lock" style="color:var(--amber);"></i>
+            كلمة سر (اختيارية)
+          </label>
+          <div class="password-wrap">
+            <input type="password" id="registerPasswordInput" placeholder="اتركها فارغة إذا لا تريد" autocomplete="new-password">
+            <button type="button" class="password-toggle" id="toggleRegisterPassword">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <div class="password-hint">
+            <i class="fas fa-shield-halved"></i>
+            <span>إذا وضعت كلمة سر، ستحتاجها عند الدخول من جديد. يمكنك تعديلها لاحقاً من الملف الشخصي.</span>
+          </div>
         </div>
 
         <button class="btn btn-primary btn-block" id="nameNext" disabled>
@@ -471,14 +310,15 @@
       country: null,
       phone: '',
       name: '',
-      username: ''
+      username: '',
+      password: '',      // ✏️ كلمة السر
+      needsPassword: false // ✏️ هل الحساب محمي بكلمة سر
     };
 
     /* ============================================================
        2) قائمة الدول (50 دولة)
        ============================================================ */
     const COUNTRIES = [
-      /* ---- الدول العربية ---- */
       { flag: '🇸🇦', name: 'السعودية',      code: '+966', region: 'arab' },
       { flag: '🇦🇪', name: 'الإمارات',      code: '+971', region: 'arab' },
       { flag: '🇪🇬', name: 'مصر',           code: '+20',  region: 'arab' },
@@ -501,7 +341,6 @@
       { flag: '🇸🇴', name: 'الصومال',         code: '+252', region: 'arab' },
       { flag: '🇩🇯', name: 'جيبوتي',          code: '+253', region: 'arab' },
       { flag: '🇰🇲', name: 'جزر القمر',       code: '+269', region: 'arab' },
-      /* ---- دول عالمية ---- */
       { flag: '🇹🇷', name: 'تركيا',           code: '+90',  region: 'other' },
       { flag: '🇫🇷', name: 'فرنسا',            code: '+33',  region: 'other' },
       { flag: '🇩🇪', name: 'ألمانيا',          code: '+49',  region: 'other' },
@@ -592,6 +431,14 @@
 
       state.step = n;
 
+      // ✏️ إعادة ضبط حقل كلمة السر عند الرجوع للخطوة 2
+      if (n === 2 && !state.needsPassword) {
+        document.getElementById('loginPasswordSection').style.display = 'none';
+        document.getElementById('loginPasswordInput').value = '';
+        document.getElementById('loginPasswordError').textContent = '';
+        document.getElementById('phoneNext').innerHTML = 'موافق <i class="fas fa-arrow-left"></i>';
+      }
+
       setTimeout(() => {
         const firstInput = target?.querySelector('input');
         if (firstInput) firstInput.focus();
@@ -638,7 +485,6 @@
       const arab = filtered.filter(c => c.region === 'arab');
       const other = filtered.filter(c => c.region === 'other');
       let html = '';
-
       if (arab.length) {
         html += `<div class="country-group-title">الدول العربية</div>`;
         html += arab.map(countryHTML).join('');
@@ -661,10 +507,8 @@
     countryList.addEventListener('click', (e) => {
       const item = e.target.closest('.country-item');
       if (!item) return;
-
       document.querySelectorAll('.country-item').forEach(el => el.classList.remove('selected'));
       item.classList.add('selected');
-
       state.country = {
         flag: item.dataset.flag,
         name: item.dataset.name,
@@ -688,33 +532,104 @@
     });
 
     /* ============================================================
-       7) الخطوة 2: الرقم
+       7) الخطوة 2: الرقم + كلمة السر (إن لزم)
        ============================================================ */
     const phoneInput = document.getElementById('phoneInput');
     const phoneNext = document.getElementById('phoneNext');
+    const loginPasswordSection = document.getElementById('loginPasswordSection');
+    const loginPasswordInput = document.getElementById('loginPasswordInput');
+    const loginPasswordError = document.getElementById('loginPasswordError');
 
     phoneInput.addEventListener('input', (e) => {
       const raw = e.target.value.replace(/\D/g, '');
       e.target.value = raw;
       state.phone = raw;
       phoneNext.disabled = !isValidPhone(raw);
+      // ✏️ إخفاء حقل كلمة السر إذا تغيّر الرقم
+      if (state.needsPassword) {
+        state.needsPassword = false;
+        loginPasswordSection.style.display = 'none';
+        loginPasswordInput.value = '';
+        loginPasswordError.textContent = '';
+        phoneNext.innerHTML = 'موافق <i class="fas fa-arrow-left"></i>';
+      }
     });
 
     phoneInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !phoneNext.disabled) phoneNext.click();
     });
 
+    // ✏️ تبديل إظهار/إخفاء كلمة السر
+    document.getElementById('toggleLoginPassword').addEventListener('click', () => {
+      const inp = loginPasswordInput;
+      const icon = document.querySelector('#toggleLoginPassword i');
+      if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+      else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+    });
+
+    // ✏️ دالة الدخول المباشرة (بدون الاعتماد على socket-client.js)
+    async function doDirectLogin(password) {
+      const res = await Tawasul.post('/api/auth/login', {
+        countryCode: state.country.code,
+        phone: state.phone,
+        password: password || undefined
+      });
+      Tawasul.auth.setToken(res.token);
+      Tawasul.auth.setUser(res.user);
+      return res;
+    }
+
     phoneNext.addEventListener('click', async () => {
       if (!isValidPhone(state.phone)) return;
 
       setLoading(phoneNext, true);
       try {
-        const exists = await Tawasul.auth.checkPhone(state.country.code, state.phone);
+        // ✏️ إذا كنا في وضع كلمة السر (ضغطة ثانية)
+        if (state.needsPassword) {
+          const pwd = loginPasswordInput.value;
+          if (!pwd) {
+            loginPasswordError.textContent = 'أدخل كلمة السر';
+            setLoading(phoneNext, false);
+            return;
+          }
+          try {
+            await doDirectLogin(pwd);
+            showSuccess('مرحباً بعودتك! 👋', 'جارٍ استعادة جلستك...');
+          } catch (err) {
+            loginPasswordError.textContent = 'كلمة السر غير صحيحة';
+            setLoading(phoneNext, false);
+            return;
+          }
+          return;
+        }
 
-        if (exists) {
-          await Tawasul.auth.login(state.country.code, state.phone);
-          showSuccess(`مرحباً بعودتك! 👋`, 'جارٍ استعادة جلستك...');
+        // ✏️ ضغطة أولى: فحص الرقم
+        const checkRes = await Tawasul.post('/api/auth/check-phone', {
+          countryCode: state.country.code,
+          phone: state.phone
+        });
+
+        if (checkRes.banned) {
+          Tawasul.ui.toast('هذا الرقم محظور نهائياً', 'error');
+          setLoading(phoneNext, false);
+          return;
+        }
+
+        if (checkRes.exists) {
+          // ✏️ الحساب موجود — هل يحتاج كلمة سر؟
+          if (checkRes.needsPassword) {
+            state.needsPassword = true;
+            loginPasswordSection.style.display = 'block';
+            loginPasswordInput.focus();
+            phoneNext.innerHTML = 'دخول <i class="fas fa-arrow-left"></i>';
+            setLoading(phoneNext, false);
+            return;
+          }
+          // الدخول مباشرة بدون كلمة سر
+          await doDirectLogin();
+          showSuccess('مرحباً بعودتك! 👋', 'جارٍ استعادة جلستك...');
         } else {
+          // ✏️ حساب جديد → الخطوة 3
           setLoading(phoneNext, false);
           goToStep(3);
         }
@@ -725,10 +640,11 @@
     });
 
     /* ============================================================
-       8) الخطوة 3: الاسم
+       8) الخطوة 3: الاسم + كلمة سر اختيارية
        ============================================================ */
     const nameInput = document.getElementById('nameInput');
     const nameNext = document.getElementById('nameNext');
+    const registerPasswordInput = document.getElementById('registerPasswordInput');
 
     nameInput.addEventListener('input', () => {
       state.name = nameInput.value.trim();
@@ -739,9 +655,19 @@
       if (e.key === 'Enter' && !nameNext.disabled) nameNext.click();
     });
 
+    // ✏️ تبديل إظهار/إخفاء كلمة السر
+    document.getElementById('toggleRegisterPassword').addEventListener('click', () => {
+      const inp = registerPasswordInput;
+      const icon = document.querySelector('#toggleRegisterPassword i');
+      if (inp.type === 'password') { inp.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+      else { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+    });
+
     nameNext.addEventListener('click', () => {
       if (!isValidName(nameInput.value)) return;
       state.name = nameInput.value.trim();
+      // ✏️ حفظ كلمة السر (اختيارية)
+      state.password = registerPasswordInput.value.trim();
 
       state.username = generateUsername();
       usernameInput.value = state.username;
@@ -773,8 +699,6 @@
     }
 
     let checkTimer = null;
-
-    /* ✏️ معدّلة: تستخدم نقطة عامة (لا تحتاج مصادقة) */
     function checkUsernameAvailability(username) {
       if (!username || !isValidUsername(username)) {
         usernameStatus.textContent = '';
@@ -782,7 +706,6 @@
         finishBtn.disabled = true;
         return;
       }
-
       usernameStatus.textContent = 'جارٍ فحص التوفر...';
       usernameStatus.className = 'username-status checking';
       finishBtn.disabled = true;
@@ -793,7 +716,6 @@
           const { available } = await Tawasul.get(
             `/api/users/check-username?u=${encodeURIComponent(username)}`
           );
-
           if (!available) {
             usernameStatus.innerHTML = '<i class="fas fa-times-circle"></i> هذا المعرّف محجوز — جرّب آخر';
             usernameStatus.className = 'username-status taken';
@@ -815,21 +737,18 @@
       const val = usernameInput.value.trim().toLowerCase();
       usernameInput.value = val;
       state.username = val;
-
       if (!val) {
         usernameStatus.textContent = '';
         usernameStatus.className = 'username-status';
         finishBtn.disabled = true;
         return;
       }
-
       if (!isValidUsername(val)) {
         usernameStatus.innerHTML = '<i class="fas fa-exclamation-circle"></i> 3-20 حرفاً إنجليزياً أو رقماً أو _';
         usernameStatus.className = 'username-status taken';
         finishBtn.disabled = true;
         return;
       }
-
       checkUsernameAvailability(val);
     });
 
@@ -850,14 +769,21 @@
 
       setLoading(finishBtn, true);
       try {
-        await Tawasul.auth.register({
+        // ✏️ إرسال كلمة السر إن وُجدت
+        const payload = {
           countryCode: state.country.code,
           phone: state.phone,
           country: state.country.name,
           countryFlag: state.country.flag,
           name: state.name,
           username: username
-        });
+        };
+        if (state.password) payload.password = state.password;
+
+        const res = await Tawasul.post('/api/auth/register', payload);
+        Tawasul.auth.setToken(res.token);
+        Tawasul.auth.setUser(res.user);
+
         showSuccess('تم إنشاء حسابك! 🎉', 'جارٍ تحويلك إلى المنصة...');
       } catch (err) {
         Tawasul.ui.toast(err.message || 'فشل إنشاء الحساب', 'error');
@@ -872,29 +798,22 @@
       document.getElementById('successTitle').textContent = title;
       document.getElementById('successMessage').textContent = message;
       goToStep('success');
-
-      setTimeout(() => {
-        window.location.href = 'app-v2.html';
-      }, 1500);
+      setTimeout(() => { window.location.href = 'app-v2.html'; }, 1500);
     }
 
     /* ============================================================
        11) التهيئة
        ============================================================ */
-    /* ✏️ معدّلة: عند فشل me() نعرض الدول فوراً */
     window.addEventListener('load', () => {
       if (Tawasul.auth.isLoggedIn()) {
         Tawasul.auth.me()
-          .then(() => {
-            window.location.href = 'app-v2.html';
-          })
+          .then(() => { window.location.href = 'app-v2.html'; })
           .catch(() => {
             renderCountries();
             document.getElementById('pageLoader').classList.add('hidden');
           });
         return;
       }
-
       renderCountries();
       document.getElementById('pageLoader').classList.add('hidden');
     });
