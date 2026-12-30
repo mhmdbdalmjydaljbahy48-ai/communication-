@@ -125,7 +125,8 @@ function userSummary(u) {
     isAdmin: u.isAdmin,
     isMainAdmin: isMainAdmin(u),
     lastSeen: u.lastSeen || null,
-    createdAt: u.createdAt
+    createdAt: u.createdAt,
+    hasPassword: !!u.password
   };
 }
 
@@ -516,7 +517,20 @@ app.get('/api/users/:uid', authMiddleware, (req, res) => {
   const user = getUserByUid(req.params.uid);
   if (!user) return res.status(404).json({ error: 'المستخدم غير موجود' });
   const me = req.params.uid === req.uid;
-  res.json({ user: { ...userSummary(user), cover: me || areFriends(req.uid, req.params.uid) ? user.cover || null : null } });
+  const friend = me || areFriends(req.uid, req.params.uid) || isMainAdmin(user);
+  const summary = userSummary(user);
+  // صورة الملف الشخصي والخلفية والرقم فقط للأصدقاء (أو لنفسك)
+  if (!friend) {
+    summary.avatar = null;
+    summary.phone = null;
+  }
+  res.json({
+    user: {
+      ...summary,
+      cover: friend ? (user.cover || null) : null,
+      phone: friend ? user.phone : null
+    }
+  });
 });
 
 /* ✏️ يدعم bio + password */
@@ -1174,6 +1188,7 @@ function groupSummary(g) {
     members: g.members,
     membersCount: g.members.length,
     adminsOnly: !!g.adminsOnly,
+    hideMembers: !!g.hideMembers,
     background: g.background || null,
     joinByRequest: g.joinByRequest !== false,
     createdAt: g.createdAt
@@ -1233,10 +1248,11 @@ app.put('/api/groups/:id', authMiddleware, (req, res) => {
   if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
   if (!isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'للمدراء فقط' });
 
-  const { name, description, avatar, adminsOnly, joinByRequest, background } = req.body || {};
+  const { name, description, avatar, adminsOnly, joinByRequest, background, hideMembers } = req.body || {};
   if (background !== undefined && /^\/uploads\/[\w.\-]+$/.test(background)) g.background = background;
   if (adminsOnly !== undefined) g.adminsOnly = !!adminsOnly;
   if (joinByRequest !== undefined) g.joinByRequest = !!joinByRequest;
+  if (hideMembers !== undefined) g.hideMembers = !!hideMembers;
   if (name !== undefined) {
     if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير' });
     g.name = name.trim();
@@ -1259,6 +1275,41 @@ app.delete('/api/groups/:id', authMiddleware, (req, res) => {
   delete db.groupMessages[g.id];
   saveDB();
   res.json({ ok: true });
+});
+
+/* ✏️ مسح كل رسائل القروب — للمشرفين فقط */
+app.delete('/api/groups/:id/messages/all', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
+  if (!isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'للمدراء فقط' });
+  db.groupMessages[g.id] = [];
+  saveDB();
+  emitToGroup(g.id, 'group:messages:cleared', { groupId: g.id });
+  res.json({ ok: true });
+});
+
+/* ✏️ رسالة نظام (مثل: صديقك حفظ الصورة) */
+app.post('/api/messages/system', authMiddleware, (req, res) => {
+  const { to, text } = req.body || {};
+  if (!to || !text) return res.status(400).json({ error: 'to و text مطلوبان' });
+  if (!areFriends(req.uid, to)) return res.status(403).json({ error: 'يجب أن تكونا صديقين' });
+  const key = convKey(req.uid, to);
+  if (!db.messages[key]) db.messages[key] = [];
+  const msg = {
+    id: crypto.randomUUID(),
+    from: req.uid,
+    timestamp: Date.now(),
+    type: 'system',
+    text: String(text).slice(0, 200),
+    reactions: {},
+    readAt: null,
+    deletedFor: []
+  };
+  db.messages[key].push(msg);
+  saveDB();
+  emitToUser(to, 'message:new', { message: msg, from: req.uid });
+  emitToUser(req.uid, 'message:sent', { message: msg });
+  res.json({ message: msg });
 });
 
 /* ✏️ إضافة عضو */
@@ -1944,7 +1995,16 @@ io.on('connection', (socket) => {
   });
 
   /* ---------- المكالمات ---------- */
-  socket.on('call:offer', ({ to, offer, type }) => {
+  socket.on('call:offer', ({ to, offer, type, groupId }) => {
+    if (!to && !groupId) return;
+    // في وضع المشرفين فقط بالقروب: الأعضاء لا يبدأون مكالمات
+    if (groupId) {
+      const g = getGroup(groupId);
+      if (g && g.adminsOnly && !isGroupAdmin(g, socket.uid)) {
+        socket.emit('message:error', { error: 'المكالمات للمشرفين فقط في هذا القروب' });
+        return;
+      }
+    }
     if (!to) return;
     const key = convKey(socket.uid, to);
     callState.set(key, { from: socket.uid, to, type, startedAt: Date.now(), answered: false });
