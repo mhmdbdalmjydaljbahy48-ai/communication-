@@ -515,13 +515,15 @@ app.get('/api/users/search', authMiddleware, (req, res) => {
 app.get('/api/users/:uid', authMiddleware, (req, res) => {
   const user = getUserByUid(req.params.uid);
   if (!user) return res.status(404).json({ error: 'المستخدم غير موجود' });
-  res.json({ user: userSummary(user) });
+  const me = req.params.uid === req.uid;
+  res.json({ user: { ...userSummary(user), cover: me || areFriends(req.uid, req.params.uid) ? user.cover || null : null } });
 });
 
 /* ✏️ يدعم bio + password */
 app.put('/api/users/me', authMiddleware, (req, res) => {
-  const { name, username, avatar, bio, password } = req.body || {};
+  const { name, username, avatar, bio, password, cover } = req.body || {};
   const user = req.user;
+  if (cover !== undefined && /^\/uploads\/[\w.\-]+$/.test(cover)) user.cover = cover;
 
   if (name !== undefined) {
     if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير جداً' });
@@ -657,6 +659,7 @@ app.get('/api/friends', authMiddleware, (req, res) => {
         otherUser: userSummary(u),
         lastMessage: visibleMsgs[visibleMsgs.length - 1] || null,
         count: visibleMsgs.length,
+        unread: visibleMsgs.filter(m => m.from !== req.uid && !m.readAt).length,
         since: r.acceptedAt || r.createdAt
       };
     })
@@ -792,6 +795,29 @@ app.post('/api/messages/:otherUid', authMiddleware, (req, res) => {
 });
 
 /* ✏️ حذف رسالة (لدي / لدى الطرفين) */
+app.delete('/api/messages/:otherUid/all', authMiddleware, (req, res) => {
+  const scope = String(req.query.scope || 'me');
+  const otherUid = req.params.otherUid;
+  const key = convKey(req.uid, otherUid);
+  const msgs = db.messages[key] || [];
+
+  if (scope === 'both') {
+    delete db.messages[key];
+    saveDB();
+    emitToUser(req.uid, 'messages:cleared', { otherUid, scope: 'both' });
+    emitToUser(otherUid, 'messages:cleared', { otherUid: req.uid, scope: 'both' });
+  } else {
+    msgs.forEach(m => {
+      if (!Array.isArray(m.deletedFor)) m.deletedFor = [];
+      if (!m.deletedFor.includes(req.uid)) m.deletedFor.push(req.uid);
+    });
+    saveDB();
+    emitToUser(req.uid, 'messages:cleared', { otherUid, scope: 'me' });
+  }
+
+  res.json({ ok: true, scope });
+});
+
 app.delete('/api/messages/:otherUid/:messageId', authMiddleware, (req, res) => {
   const otherUid = req.params.otherUid;
   const messageId = req.params.messageId;
@@ -821,29 +847,6 @@ app.delete('/api/messages/:otherUid/:messageId', authMiddleware, (req, res) => {
 });
 
 /* ✏️ جديد: حذف كل الرسائل في المحادثة (لدي / لدى الطرفين) */
-app.delete('/api/messages/:otherUid/all', authMiddleware, (req, res) => {
-  const scope = String(req.query.scope || 'me');
-  const otherUid = req.params.otherUid;
-  const key = convKey(req.uid, otherUid);
-  const msgs = db.messages[key] || [];
-
-  if (scope === 'both') {
-    delete db.messages[key];
-    saveDB();
-    emitToUser(req.uid, 'messages:cleared', { otherUid, scope: 'both' });
-    emitToUser(otherUid, 'messages:cleared', { otherUid: req.uid, scope: 'both' });
-  } else {
-    msgs.forEach(m => {
-      if (!Array.isArray(m.deletedFor)) m.deletedFor = [];
-      if (!m.deletedFor.includes(req.uid)) m.deletedFor.push(req.uid);
-    });
-    saveDB();
-    emitToUser(req.uid, 'messages:cleared', { otherUid, scope: 'me' });
-  }
-
-  res.json({ ok: true, scope });
-});
-
 /* ✏️ جديد: تعليق على رسالة (reaction) */
 app.post('/api/messages/:otherUid/:messageId/react', authMiddleware, (req, res) => {
   const { emoji } = req.body || {};
@@ -987,7 +990,8 @@ app.post('/api/statuses', authMiddleware, (req, res) => {
     text: text || '',
     image: image || null,
     timestamp: Date.now(),
-    replies: []      // ✏️ ردود على الحالة
+    replies: [],
+    views: []
   };
   db.statuses.push(status);
   const now = Date.now();
@@ -1005,6 +1009,31 @@ app.delete('/api/statuses/:id', authMiddleware, (req, res) => {
   saveDB();
   io.emit('status:deleted', { id: removed.id, uid: removed.uid });
   res.json({ ok: true });
+});
+
+/* ✏️ تسجيل مشاهدة الحالة + إشعار لصاحبها */
+app.post('/api/statuses/:id/view', authMiddleware, (req, res) => {
+  const status = db.statuses.find(s => s.id === req.params.id);
+  if (!status) return res.status(404).json({ error: 'الحالة غير موجودة' });
+  if (status.uid === req.uid) return res.json({ ok: true, views: status.views || [] });
+  status.views = status.views || [];
+  if (!status.views.some(v => v.uid === req.uid)) {
+    status.views.push({ uid: req.uid, name: req.user.name, username: req.user.username, at: Date.now() });
+    saveDB();
+    emitToUser(status.uid, 'status:viewed', {
+      statusId: status.id,
+      viewer: { uid: req.uid, name: req.user.name, username: req.user.username },
+      viewsCount: status.views.length
+    });
+  }
+  res.json({ ok: true, views: status.views });
+});
+
+app.get('/api/statuses/:id/views', authMiddleware, (req, res) => {
+  const status = db.statuses.find(s => s.id === req.params.id);
+  if (!status) return res.status(404).json({ error: 'الحالة غير موجودة' });
+  if (status.uid !== req.uid && !req.user.isAdmin) return res.status(403).json({ error: 'للمالك فقط' });
+  res.json({ views: status.views || [] });
 });
 
 /* ✏️ جديد: الرد على الحالة */
@@ -1067,6 +1096,73 @@ function getGroup(id) { return db.groups.find(g => g.id === id); }
 function isGroupMember(group, uUid) { return group && group.members.includes(uUid); }
 function isGroupAdmin(group, uUid) { return group && group.admins.includes(uUid); }
 
+/* ===== البحث عن قروب وطلبات الانضمام ===== */
+app.get('/api/group-search', authMiddleware, (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (q.length < 2) return res.json({ groups: [] });
+  res.json({ groups: db.groups.filter(g => g.name.toLowerCase().includes(q) && !g.members.includes(req.uid))
+    .slice(0, 20).map(g => ({ id: g.id, name: g.name, joinByRequest: g.joinByRequest !== false })) });
+});
+app.post('/api/groups/:id/join', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
+  if (g.members.includes(req.uid)) return res.json({ joined: true });
+  if (g.joinByRequest === false) {
+    g.members.push(req.uid);
+    saveDB();
+    emitToGroup(g.id, 'group:updated', { group: groupSummary(g) });
+    return res.json({ joined: true });
+  }
+  g.joinRequests = g.joinRequests || [];
+  if (!g.joinRequests.includes(req.uid)) g.joinRequests.push(req.uid);
+  saveDB();
+  g.admins.forEach(a => emitToUser(a, 'message:action', { from: req.uid, fromName: req.user.name, action: 'joinRequest', data: { group: g.name } }));
+  res.json({ pending: true });
+});
+app.get('/api/groups/:id/manage', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!g || !isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'للمدراء فقط' });
+  const info = u => ({ uid: u, name: getUserByUid(u)?.name || u, admin: g.admins.includes(u) });
+  res.json({ group: groupSummary(g), requests: (g.joinRequests || []).map(info), members: g.members.map(info) });
+});
+app.post('/api/groups/:id/join-requests', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!g || !isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'للمدراء فقط' });
+  const { uid: target, accept } = req.body || {};
+  if (!(g.joinRequests || []).includes(target)) return res.status(404).json({ error: 'الطلب غير موجود' });
+  g.joinRequests = g.joinRequests.filter(x => x !== target);
+  if (accept && !g.members.includes(target)) g.members.push(target);
+  saveDB();
+  emitToGroup(g.id, 'group:updated', { group: groupSummary(g) });
+  res.json({ ok: true });
+});
+
+app.get('/api/groups/:id/info', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
+  res.json({ group: groupSummary(g), members: g.members.map(u => ({
+    uid: u, name: getUserByUid(u)?.name || u, admin: g.admins.includes(u), online: !!onlineUsers.get(u)?.size })) });
+});
+app.post('/api/groups/:id/seen', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
+  let changed = false;
+  (db.groupMessages[g.id] || []).forEach(m => {
+    if (m.from === req.uid || m.seenBy?.includes(req.uid)) return;
+    (m.seenBy = m.seenBy || []).push(req.uid);
+    changed = true;
+  });
+  if (changed) saveDB();
+  res.json({ ok: true });
+});
+app.get('/api/groups/:id/messages/:messageId/seen', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
+  const m = (db.groupMessages[g.id] || []).find(x => String(x.id) === req.params.messageId);
+  if (!m) return res.status(404).json({ error: 'الرسالة غير موجودة' });
+  res.json({ names: (m.seenBy || []).map(u => getUserByUid(u)?.name || u) });
+});
+
 function groupSummary(g) {
   return {
     id: g.id,
@@ -1077,6 +1173,9 @@ function groupSummary(g) {
     admins: g.admins,
     members: g.members,
     membersCount: g.members.length,
+    adminsOnly: !!g.adminsOnly,
+    background: g.background || null,
+    joinByRequest: g.joinByRequest !== false,
     createdAt: g.createdAt
   };
 }
@@ -1134,7 +1233,10 @@ app.put('/api/groups/:id', authMiddleware, (req, res) => {
   if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
   if (!isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'للمدراء فقط' });
 
-  const { name, description, avatar } = req.body || {};
+  const { name, description, avatar, adminsOnly, joinByRequest, background } = req.body || {};
+  if (background !== undefined && /^\/uploads\/[\w.\-]+$/.test(background)) g.background = background;
+  if (adminsOnly !== undefined) g.adminsOnly = !!adminsOnly;
+  if (joinByRequest !== undefined) g.joinByRequest = !!joinByRequest;
   if (name !== undefined) {
     if (name.trim().length < 2) return res.status(400).json({ error: 'الاسم قصير' });
     g.name = name.trim();
@@ -1245,6 +1347,7 @@ app.post('/api/groups/:id/messages', authMiddleware, (req, res) => {
   if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
   if (!isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
 
+  if (g.adminsOnly && !isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'الإرسال للمشرفين فقط' });
   const { type = 'text', text, file, fileName, fileSize, mime, duration, replyTo } = req.body || {};
   if (!text && !file) return res.status(400).json({ error: 'محتوى الرسالة مطلوب' });
 
@@ -1503,6 +1606,9 @@ app.delete('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   const target = getUserByUid(req.params.uid);
   if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
   if (isMainAdmin(target)) return res.status(403).json({ error: 'لا يمكن حذف المدير الرئيسي' });
+  if (!isBanned(target.countryCode, target.phone)) {
+    db.bannedPhones.push({ countryCode: target.countryCode, phone: target.phone, bannedAt: Date.now() });
+  }
   db.users = db.users.filter(u => uid(u) !== req.params.uid);
   Object.keys(db.messages).forEach(k => { if (k.includes(req.params.uid)) delete db.messages[k]; });
   db.statuses = db.statuses.filter(s => s.uid !== req.params.uid);
@@ -1696,7 +1802,7 @@ io.on('connection', (socket) => {
   /* ---------- رسائل فردية ---------- */
   socket.on('message:send', (data) => {
     const userUid = socket.uid;
-    const { to, type = 'text', text, file, fileName, fileSize, mime, duration, replyTo } = data || {};
+    const { to, type = 'text', text, file, fileName, fileSize, mime, duration, replyTo, size } = data || {};
     if (!to || !getUserByUid(to)) return;
 
     if (!areFriends(userUid, to)) {
@@ -1714,6 +1820,8 @@ io.on('connection', (socket) => {
       replyTo: replyTo || null,
       reactions: {},
       readAt: null,
+      size: Math.min(Math.max(Number(size) || 0, 0), 96),
+      deliveredAt: onlineUsers.has(to) ? Date.now() : null,
       deletedFor: []
     };
     db.messages[key].push(msg); saveDB();
@@ -1764,15 +1872,37 @@ io.on('connection', (socket) => {
     io.emit('user:offline', { uid: socket.uid, lastSeen: ts });
   });
 
+  socket.on('message:edit', ({ to, messageId, text } = {}) => {
+    const msg = (db.messages[convKey(socket.uid, to)] || []).find(m => String(m.id) === String(messageId));
+    if (!msg || msg.from !== socket.uid || msg.type !== 'text' || typeof text !== 'string' || !text.trim()) return;
+    msg.text = text.trim();
+    msg.editedAt = Date.now();
+    saveDB();
+    const ev = { from: socket.uid, action: 'edit', messageId: msg.id, data: { text: msg.text, editedAt: msg.editedAt } };
+    emitToUser(socket.uid, 'message:action', ev);
+    emitToUser(to, 'message:action', ev);
+  });
+
+  // تعليم الرسائل المعلّقة "وصلت" عند اتصال المستلم
+  Object.entries(db.messages).forEach(([key, list]) => {
+    if (!key.split('__').includes(socket.uid)) return;
+    list.forEach(m => {
+      if (m.from === socket.uid || m.deliveredAt || m.readAt) return;
+      m.deliveredAt = Date.now();
+      emitToUser(m.from, 'message:action', { from: socket.uid, action: 'delivered', messageId: m.id });
+      saveDB();
+    });
+  });
+
   /* ---------- typing ---------- */
-  socket.on('typing:start', ({ to, groupId }) => {
+  socket.on('typing:start', ({ to, groupId, kind }) => {
     if (groupId) {
-      emitToGroup(groupId, 'typing:start', { from: socket.uid, groupId }, socket.uid);
+      emitToGroup(groupId, 'typing:start', { from: socket.uid, fromName: socket.user.name, groupId, kind }, socket.uid);
       return;
     }
     if (!to) return;
     const targetSocks = onlineUsers.get(to) || new Set();
-    targetSocks.forEach(sid => io.to(sid).emit('typing:start', { from: socket.uid }));
+    targetSocks.forEach(sid => io.to(sid).emit('typing:start', { from: socket.uid, kind }));
   });
 
   socket.on('typing:stop', ({ to, groupId }) => {
@@ -1790,6 +1920,7 @@ io.on('connection', (socket) => {
     const g = getGroup(groupId);
     if (!g) { socket.emit('group:message:error', { error: 'القروب غير موجود' }); return; }
     if (!isGroupMember(g, socket.uid)) { socket.emit('group:message:error', { error: 'لست عضواً' }); return; }
+    if (g.adminsOnly && !isGroupAdmin(g, socket.uid)) { socket.emit('group:message:error', { error: 'الإرسال للمشرفين فقط' }); return; }
     if (!text && !file) { socket.emit('group:message:error', { error: 'محتوى الرسالة مطلوب' }); return; }
 
     if (!db.groupMessages[g.id]) db.groupMessages[g.id] = [];
