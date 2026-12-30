@@ -592,6 +592,22 @@
       .rec-stop { width: 46px; height: 46px; }
     }
   </style>
+  <style>
+    /* أزرار الحذف والتعديل تحت الرسالة بدون تداخل مع النص */
+    .msg-row { position: relative; padding-bottom: 30px; }
+    .msg-row .msg-del-btn {
+      top: auto; bottom: 2px; left: 2px; right: auto;
+      opacity: 0.7; pointer-events: auto; z-index: 5;
+      width: 26px; height: 26px; font-size: 11px;
+    }
+    .msg-row.out .msg-del-btn { left: auto; right: 2px; }
+    .msg-row .msg-edit-btn { left: 30px; right: auto; }
+    .msg-row.out .msg-edit-btn { left: auto; right: 30px; }
+    .msg-row:hover .msg-del-btn { opacity: 1; }
+    @media (pointer: coarse) {
+      .msg-row .msg-del-btn { opacity: 0.85; }
+    }
+  </style>
 </head>
 <body>
 
@@ -1033,8 +1049,9 @@
         <button class="sticker-pack-tab active" data-pack="my">ملصقاتي</button>
       </div>
       <div class="stickers-grid" id="stickersGrid"></div>
-      <div class="modal-actions" style="margin-top:14px;">
-        <button class="btn btn-primary btn-block" id="addStickerBtn"><i class="fas fa-plus"></i> إضافة ملصق جديد</button>
+      <div class="modal-actions" style="margin-top:14px; flex-direction:column; gap:8px;">
+        <button class="btn btn-primary btn-block" id="addStickerBtn"><i class="fas fa-image"></i> ملصق من صورة / فيديو</button>
+        <button class="btn btn-ghost btn-block" id="addTextStickerBtn"><i class="fas fa-font"></i> ملصق من نص</button>
       </div>
       <input type="file" id="stickerFileInput" accept="image/*,video/*" hidden>
     </div>
@@ -1457,15 +1474,31 @@
         renderMessages();
       });
 
-      /* ✏️ إجراءات الرسائل (تحميل، مشاركة، لقطة شاشة) */
-      Tawasul.on('message:action', ({ from, fromName, action, messageId }) => {
+      /* ✏️ إجراءات الرسائل (تحميل، مشاركة، لقطة شاشة، حفظ) */
+      Tawasul.on('message:action', ({ from, fromName, action, messageId, data }) => {
+        if (action === 'joinRequest') { Tawasul.ui.toast(`${fromName} يريد الانضمام إلى ${data?.group || 'قروب'}`, 'info', 5000); return; }
+        if (action === 'edit' || action === 'delivered') {
+          const m = state.currentChatMessages.find(x => x.id === messageId);
+          if (m) { if (action === 'edit') Object.assign(m, data); else m.deliveredAt = Date.now(); renderMessages(); }
+          return;
+        }
         const actionLabels = {
-          download: 'حمّل هذه الرسالة',
-          share: 'شارك هذه الرسالة',
-          screenshot: 'أخذ لقطة شاشة للمحادثة'
+          download: 'حمّل ملفّاً من المحادثة',
+          share: 'شارك رسالة من المحادثة',
+          screenshot: 'أخذ لقطة شاشة للمحادثة',
+          screenshot_image: 'أخذ لقطة شاشة لصورة',
+          save_image: 'حفظ صورة من المحادثة',
+          save_video: 'حفظ فيديو من المحادثة',
+          save_file: 'حفظ ملف من المحادثة'
         };
         const label = actionLabels[action] || `قام بإجراء على رسالتك`;
-        Tawasul.ui.toast(`📢 ${fromName} ${label}`, 'info', 5000);
+        Tawasul.ui.toast(`📢 صديقك ${fromName} ${label}`, 'warning', 5500);
+      });
+
+      /* ✏️ إشعار: شاهد حالتك */
+      Tawasul.on('status:viewed', ({ statusId, viewer, viewsCount }) => {
+        if (!viewer) return;
+        Tawasul.ui.toast(`👁 ${viewer.name} شاهد حالتك${viewsCount ? ` (${viewsCount} مشاهدة)` : ''}`, 'info', 4500);
       });
 
       Tawasul.on('messages:cleared', ({ otherUid, scope }) => {
@@ -1477,11 +1510,11 @@
         }
       });
 
-      Tawasul.on('typing:start', ({ from, groupId }) => {
+      Tawasul.on('typing:start', ({ from, groupId, kind, fromName }) => {
         if (groupId && state.currentChat?.isGroup && state.currentChat.groupId === groupId) {
-          showTyping();
+          showTyping(kind, fromName);
         } else if (!groupId && state.currentChat && !state.currentChat.isGroup && state.currentChat.uid === from) {
-          showTyping();
+          showTyping(kind);
         }
       });
 
@@ -1741,6 +1774,7 @@
         const isActive = state.currentChat && !state.currentChat.isGroup && state.currentChat.uid === f.otherUid;
         const isOnLan = state.lanPeers.some(p => p.uid === f.otherUid);
         const isOnline = state.onlineUsers.has(f.otherUid);
+        if (f.unread) preview = `لديك ${f.unread} رسائل جديدة${lm?.type === 'image' ? ' وصورة' : ''}`;
         const timeStr = hasMsg ? Tawasul.ui.formatRelative(lm.timestamp) : '';
         const dotClass = isOnLan ? 'lan' : isOnline ? 'online' : 'offline';
 
@@ -2538,15 +2572,15 @@
       let metaHTML = '';
       const time = fmtTime(m.timestamp);
 
-      // ✏️ شاف الرسالة
+      // وصلت / شافها / معدلة
       if (isOut && m.readAt) {
-        metaHTML = `<span class="msg-read"><i class="fas fa-check-double"></i> شاف الساعة ${fmtTime(m.readAt)}</span>`;
-      } else if (isOut) {
-        metaHTML = `<span>${time}</span>`;
+        metaHTML = `<span class="msg-read"><i class="fas fa-check-double"></i> شافها ${fmtTime(m.readAt)}</span>`;
+      } else if (isOut && m.deliveredAt) {
+        metaHTML = `<span>${time} · وصلت</span>`;
       } else {
         metaHTML = `<span>${time}</span>`;
       }
-
+      if (m.editedAt) metaHTML += ' <span>· رسالة معدّلة</span>';
       const headerHTML = `
         <div class="msg-header">
           <span class="msg-sender-name" style="color: ${color};">${esc(senderName)}</span>
@@ -2558,7 +2592,7 @@
       if (m.type === 'text') {
         const emojiCount = isEmojiOnly(m.text);
         const cls = emojiCount ? ` emoji-${emojiCount}` : '';
-        bodyHTML = `<div class="msg-text${cls}">${esc(m.text)}</div>`;
+        bodyHTML = `<div class="msg-text${cls}"${Number(m.size) ? ` style="font-size:${Number(m.size)}px;line-height:1.2"` : ''}>${esc(m.text)}</div>`;
       } else if (m.type === 'image' || m.type === 'photo') {
         bodyHTML = `<img class="msg-image" src="${esc(m.file)}" alt="${esc(m.fileName || '')}" data-open-lightbox="image" data-src="${esc(m.file)}" loading="lazy">`;
       } else if (m.type === 'video') {
@@ -2635,29 +2669,47 @@
         ? `<button class="msg-del-btn" data-del-msg="${esc(m.id)}" title="حذف"><i class="fas fa-trash"></i></button>`
         : '';
 
+      const editBtn = isOut && m.type === 'text' && !state.currentChat.isGroup
+        ? `<button class="msg-del-btn msg-edit-btn" data-edit-msg="${esc(m.id)}" title="تعديل الرسالة"><i class="fas fa-pen"></i></button>`
+        : '';
       return `
         <div class="msg-row ${isOut ? 'out' : 'in'}" data-msg-id="${esc(m.id)}" data-msg-idx="${idx}">
           ${headerHTML}
           ${replyQuoteHTML}
           ${bodyHTML}
           ${reactionHTML}
-          ${delBtn}
+          ${delBtn}${editBtn}
         </div>`;
     }
 
     /* ✏️ التمرير + إرسال read */
+    let readObserver = null;
     function markMessagesAsRead() {
-      if (!state.currentChat || state.currentChat.isGroup) return;
+      if (document.hidden || !state.currentChat || state.currentChat.isGroup) return;
       const meUid = uidOf(state.me);
-      const unread = state.currentChatMessages.filter(m => m.from !== meUid && !m.readAt);
-      if (unread.length === 0) return;
-      Tawasul.socket.emit('message:read', {
-        to: state.currentChat.uid,
-        messageId: unread[unread.length - 1].id
+      // فقط الرسائل الظاهرة في الشاشة (IntersectionObserver)
+      const visibleUnread = [];
+      messagesArea.querySelectorAll('.msg-row').forEach(row => {
+        const id = row.dataset.msgId;
+        const m = state.currentChatMessages.find(x => String(x.id) === String(id));
+        if (!m || m.from === meUid || m.readAt) return;
+        const rect = row.getBoundingClientRect();
+        const areaRect = messagesArea.getBoundingClientRect();
+        if (rect.top < areaRect.bottom && rect.bottom > areaRect.top) visibleUnread.push(m);
       });
-      // حدّث محلياً
-      unread.forEach(m => { m.readAt = Date.now(); });
+      if (visibleUnread.length === 0) return;
+      visibleUnread.forEach(m => {
+        m.readAt = Date.now();
+        Tawasul.socket.emit('message:read', { to: state.currentChat.uid, messageId: m.id });
+      });
       renderMessages();
+    }
+    // راقب التمرير داخل منطقة الرسائل
+    if (typeof messagesArea !== 'undefined' && messagesArea) {
+      messagesArea.addEventListener('scroll', () => {
+        clearTimeout(messagesArea._readScrollT);
+        messagesArea._readScrollT = setTimeout(markMessagesAsRead, 400);
+      }, { passive: true });
     }
 
     /* ============================================================
@@ -2694,10 +2746,10 @@
             row.style.transform = '';
             return;
           }
-          if (dx > 0) {
+          if (dx < 0) {
             moved = true;
-            currentX = Math.min(dx, 120);
-            row.style.transform = `translateX(${currentX}px)`;
+            currentX = Math.min(-dx, 120);
+            row.style.transform = `translateX(${-currentX}px)`;
             if (currentX >= SWIPE_THRESHOLD) {
               row.classList.add('swipe-ready');
             } else {
@@ -2904,7 +2956,7 @@
           ...payload
         });
       } else {
-        Tawasul.socket.emit('message:send', {
+        Tawasul.socket.emit('message:send', { size: (() => { const r = document.querySelector('input[type=range][aria-label="حجم الإيموجي"]'); return r && !r.hidden ? Number(r.value) : 0; })(),
           to: state.currentChat.uid,
           ...payload
         });
@@ -2957,10 +3009,251 @@
       else stopTyping();
     });
 
+    // ===== تعديل الرسالة =====
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-edit-msg]');
+      if (!btn) return;
+      const m = state.currentChatMessages.find(x => String(x.id) === btn.dataset.editMsg);
+      const text = m && prompt('تعديل الرسالة', m.text);
+      if (text && text.trim() && text !== m.text) Tawasul.socket.emit('message:edit', { to: state.currentChat.uid, messageId: m.id, text });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) markMessagesAsRead(); });
+    // ===== يسجل صوت / يصور =====
+    let activityOn = null;
+    setInterval(() => {
+      const chat = state.currentChat;
+      const cam = state.cameraStream?.getTracks().some(t => t.readyState === 'live');
+      const kind = !chat ? null : cam ? 'camera' : state.mediaRecorder?.state === 'recording' ? 'recording' : null;
+      const target = c => c.isGroup ? { groupId: c.groupId } : { to: c.uid };
+      if (activityOn && (!kind || activityOn !== chat)) { Tawasul.socket?.emit('typing:stop', target(activityOn)); activityOn = null; }
+      if (kind) { Tawasul.socket?.emit('typing:start', { ...target(chat), kind }); activityOn = chat; }
+    }, 1500);
+    // ===== سحب لتكبير الإيموجي =====
+    const emojiSize = document.createElement('input');
+    emojiSize.type = 'range'; emojiSize.min = 24; emojiSize.max = 96; emojiSize.value = 32;
+    emojiSize.hidden = true; emojiSize.style.width = '100%';
+    emojiSize.setAttribute('aria-label', 'حجم الإيموجي');
+    document.getElementById('replyBar').before(emojiSize);
+    const onlyEmoji = v => /\p{Extended_Pictographic}/u.test(v) && /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\s]+$/u.test(v);
+    setInterval(() => {
+      emojiSize.hidden = !onlyEmoji(messageInput.value);
+      messageInput.style.fontSize = emojiSize.hidden ? '' : emojiSize.value + 'px';
+    }, 200);
+    // ===== إعدادات القروب والبحث عنه =====
+    const sheet = document.createElement('dialog');
+    sheet.dir = 'rtl';
+    sheet.style.cssText = 'width:min(92vw,420px);max-height:80vh;border:0;border-radius:14px;padding:16px;background:#1f2430;color:#fff';
+    document.body.appendChild(sheet);
+    const run = async fn => { try { await fn(); } catch (e) { Tawasul.ui.toast(e.message || 'تعذّر التنفيذ', 'error'); } };
+    const addBtn = (text, onClick, parent = sheet) => {
+      const b = document.createElement('button');
+      b.className = 'btn btn-ghost'; b.textContent = text; b.style.margin = '4px';
+      b.onclick = () => run(onClick); parent.appendChild(b); return b;
+    };
+    const line = text => { const d = document.createElement('div'); d.textContent = text; d.style.marginTop = '10px'; sheet.appendChild(d); return d; };
+
+    async function manageGroup(id) {
+      const { group: g, requests, members } = await Tawasul.get(`/api/groups/${id}/manage`);
+      const save = async body => { await Tawasul.put(`/api/groups/${id}`, body); await loadGroups(); await manageGroup(id); };
+      sheet.replaceChildren(); line(g.name);
+      addBtn(g.adminsOnly ? 'الإرسال: المشرفين فقط' : 'الإرسال: الجميع', () => save({ adminsOnly: !g.adminsOnly }));
+      addBtn(g.joinByRequest ? 'الانضمام: بطلب' : 'الانضمام: مباشر', () => save({ joinByRequest: !g.joinByRequest }));
+      addBtn('تعديل الاسم', () => { const name = prompt('اسم القروب', g.name); return name && save({ name }); });
+      addBtn('تعديل الوصف', () => { const description = prompt('الوصف', g.description); return description !== null && save({ description }); });
+      const pickImage = key => {
+        const input = document.createElement('input');
+        input.type = 'file'; input.accept = 'image/*';
+        input.onchange = () => input.files[0] && run(async () => {
+          const { url } = await Tawasul.uploadFile(input.files[0]);
+          await save({ [key]: url });
+        });
+        input.click();
+      };
+      addBtn('تغيير الشعار', () => pickImage('avatar'));
+      addBtn('تغيير الخلفية', () => pickImage('background'));
+      addBtn('إضافة عضو', async () => {
+        const data = await Tawasul.get('/api/friends');
+        const list = (data.friends || data.conversations || []).filter(f => !g.members.includes(f.otherUid));
+        const box = line(list.length ? 'اختر صديقاً' : 'كل أصدقائك أعضاء');
+        list.forEach(f => addBtn(f.otherUser.name, async () => { await Tawasul.post(`/api/groups/${id}/members`, { uid: f.otherUid }); await loadGroups(); await manageGroup(id); }, box));
+      });
+      line(`طلبات الانضمام (${requests.length})`);
+      requests.forEach(r => {
+        const row = line(r.name);
+        const answer = accept => async () => { await Tawasul.post(`/api/groups/${id}/join-requests`, { uid: r.uid, accept }); await manageGroup(id); };
+        addBtn('قبول', answer(true), row); addBtn('رفض', answer(false), row);
+      });
+      line('الأعضاء');
+      members.forEach(m => {
+        const row = line(m.name + (m.admin ? ' (مشرف)' : ''));
+        if (!m.admin) addBtn('تعيين مشرف', async () => { await Tawasul.post(`/api/groups/${id}/admins`, { uid: m.uid }); await manageGroup(id); }, row);
+      });
+      addBtn('إغلاق', () => sheet.close());
+      if (!sheet.open) sheet.showModal();
+    }
+
+    function searchGroups() {
+      sheet.replaceChildren(); line('ابحث عن قروب');
+      const input = document.createElement('input');
+      input.placeholder = 'اسم القروب'; input.style.cssText = 'width:100%;padding:8px';
+      sheet.appendChild(input);
+      const results = document.createElement('div');
+      addBtn('بحث', async () => {
+        const { groups } = await Tawasul.get(`/api/group-search?q=${encodeURIComponent(input.value)}`);
+        results.replaceChildren();
+        if (!groups.length) results.textContent = 'لا توجد نتائج';
+        groups.forEach(g => addBtn(`${g.name} — ${g.joinByRequest ? 'طلب انضمام' : 'انضمام'}`, async () => {
+          const r = await Tawasul.post(`/api/groups/${g.id}/join`, {});
+          Tawasul.ui.toast(r.joined ? 'انضممت للقروب' : 'تم إرسال الطلب');
+          await loadGroups(); sheet.close();
+        }, results));
+      });
+      addBtn('إغلاق', () => sheet.close());
+      sheet.appendChild(results);
+      sheet.showModal();
+    }
+
+    const findBtn = addBtn('🔍 قروبات', searchGroups, document.body);
+    findBtn.style.cssText = 'position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:50;background:#1f2430;color:#fff';
+    const gearBtn = document.createElement('button');
+    gearBtn.className = 'icon-btn'; gearBtn.title = 'إعدادات القروب'; gearBtn.textContent = '⚙️';
+    gearBtn.onclick = () => run(() => manageGroup(state.currentChat.groupId));
+    document.getElementById('clearChatBtn').before(gearBtn);
+    setInterval(() => { gearBtn.hidden = !state.currentChat?.isGroup; }, 500);
+    // ===== المتصلون، شاهده، الرد الخاص، خلفية القروب =====
+    const colorOf = u => `hsl(${[...u].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7)},75%,65%)`;
+    const groupId = () => state.currentChat?.isGroup ? state.currentChat.groupId : null;
+
+    async function showMembers() {
+      const { members } = await Tawasul.get(`/api/groups/${groupId()}/info`);
+      sheet.replaceChildren(); line(`المتصلون: ${members.filter(m => m.online).length} من ${members.length}`);
+      members.forEach(m => {
+        const row = line(`${m.online ? '🔵 ' : ''}${m.name}${m.admin ? ' (مشرف)' : ''}`);
+        row.style.borderInlineStart = `4px solid ${colorOf(m.uid)}`; row.style.paddingInlineStart = '8px';
+      });
+      addBtn('إغلاق', () => sheet.close());
+      sheet.showModal();
+    }
+    const membersBtn = document.createElement('button');
+    membersBtn.className = 'icon-btn'; membersBtn.title = 'الأعضاء'; membersBtn.textContent = '👥';
+    membersBtn.onclick = () => run(showMembers);
+    gearBtn.before(membersBtn);
+
+    function messageMenu(msgId) {
+      const m = state.currentChatMessages.find(x => String(x.id) === msgId);
+      if (!m) return;
+      const gid = groupId();
+      sheet.replaceChildren(); line('خيارات الرسالة');
+      if (gid) {
+        addBtn('شاهده', async () => {
+          try {
+            const { names } = await Tawasul.get(`/api/groups/${gid}/messages/${msgId}/seen`);
+            line(names.length ? names.join('، ') : 'لم يشاهدها أحد');
+          } catch (e) { Tawasul.ui.toast(e.message || 'تعذّر', 'error'); }
+        });
+        if (m.from !== uidOf(state.me)) addBtn('رد خاص', async () => {
+          sheet.close();
+          const quote = `رداً على رسالتك في القروب: «${m.text || 'وسائط'}»\n`;
+          await openChat(m.from);
+          if (state.currentChat?.uid === m.from) { messageInput.value = quote; messageInput.focus(); }
+        });
+      }
+      // حفظ ملصق وصلك
+      if (m.type === 'sticker' && m.file) {
+        addBtn('حفظ كملصق عندي', async () => {
+          sheet.close();
+          const isVid = (m.mime || '').startsWith('video/') || m.file.match(/\.(webm|mp4)$/i);
+          await saveUrlAsMySticker(m.file, isVid ? 'video' : 'image');
+        });
+      }
+      // حفظ صورة/فيديو كملصق أيضاً
+      if ((m.type === 'image' || m.type === 'video') && m.file) {
+        addBtn('حفظ كملصق', async () => {
+          sheet.close();
+          await saveUrlAsMySticker(m.file, m.type === 'video' ? 'video' : 'image');
+        });
+      }
+      addBtn('إغلاق', () => sheet.close());
+      sheet.showModal();
+    }
+    const area = document.getElementById('messagesArea');
+    let pressTimer = null;
+    const cancelPress = () => clearTimeout(pressTimer);
+    area.addEventListener('touchstart', e => {
+      const row = e.target.closest('.msg-row');
+      cancelPress();
+      if (row) pressTimer = setTimeout(() => messageMenu(row.dataset.msgId), 550);
+    }, { passive: true });
+    ['touchend', 'touchmove', 'touchcancel'].forEach(t => area.addEventListener(t, cancelPress, { passive: true }));
+    area.addEventListener('contextmenu', e => {
+      const row = e.target.closest('.msg-row');
+      if (row) { e.preventDefault(); cancelPress(); messageMenu(row.dataset.msgId); }
+    });
+
+    setInterval(async () => {
+      const gid = groupId();
+      membersBtn.hidden = !gid;
+      if (!gid) { area.style.backgroundImage = ''; return; }
+      if (document.hidden) return;
+      try {
+        await Tawasul.post(`/api/groups/${gid}/seen`, {});
+        const { group } = await Tawasul.get(`/api/groups/${gid}/info`);
+        if (groupId() !== gid) return;
+        area.style.backgroundImage = group.background ? `url("${group.background}")` : '';
+        area.style.backgroundSize = 'cover';
+      } catch {}
+    }, 4000);
+    // ===== الملف الشخصي والخلفية والحالة =====
+    async function showProfile(target) {
+      const { user } = await Tawasul.get(`/api/users/${encodeURIComponent(target)}`);
+      sheet.replaceChildren();
+      const image = (src, css) => { if (!src) return; const i = document.createElement('img'); i.src = src; i.style.cssText = css; sheet.appendChild(i); };
+      image(user.cover, 'width:100%;max-height:180px;object-fit:cover;border-radius:10px');
+      image(user.avatar?.startsWith('/') || user.avatar?.startsWith('data:') ? user.avatar : null, 'width:80px;height:80px;border-radius:50%;object-fit:cover');
+      line(`الاسم: ${user.name}`);
+      line(`اليوزر: @${user.username || ''}`);
+      line(`الرقم: ${user.countryCode} ${user.phone}`);
+      line(`الوصف: ${user.bio || 'لا يوجد'}`);
+      addBtn('إغلاق', () => sheet.close());
+      if (!sheet.open) sheet.showModal();
+    }
+    document.querySelector('.chat-header').addEventListener('click', e => {
+      if (e.target.closest('button') || !state.currentChat || state.currentChat.isGroup) return;
+      e.stopPropagation();
+      run(() => showProfile(state.currentChat.uid));
+    }, true);
+
+    const coverBtn = addBtn('🖼️ خلفيتي', () => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*';
+      input.onchange = () => input.files[0] && run(async () => {
+        const { url } = await Tawasul.uploadFile(input.files[0]);
+        await Tawasul.put('/api/users/me', { cover: url });
+        Tawasul.ui.toast('تم تغيير الخلفية، ويشوفها أصدقاؤك فقط');
+      });
+      input.click();
+    }, document.body);
+    coverBtn.style.cssText = 'position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 108px);z-index:50;background:#1f2430;color:#fff';
+
+    const statusLine = document.createElement('div');
+    statusLine.style.fontSize = '12px';
+    document.getElementById('chatUserInfo').appendChild(statusLine);
+    setInterval(() => {
+      const chat = state.currentChat;
+      if (!chat || chat.isGroup) { statusLine.textContent = ''; return; }
+      const seen = state.lastSeen[chat.uid] || chat.user?.lastSeen;
+      statusLine.textContent = document.getElementById('typingIndicator').classList.contains('show') ? '⚪ ' + document.getElementById('typingIndicator').textContent
+        : state.onlineUsers.has(chat.uid) ? '🔵 متصل'
+        : seen ? `🟢 آخر ظهور ${Tawasul.ui.formatRelative(seen)}`
+        : '🔴 غير متصل';
+      document.getElementById('chatSub').hidden = true;
+    }, 1000);
+    setInterval(() => { const s = document.getElementById('chatSub'); if (state.currentChat?.isGroup) s.hidden = false; }, 1000);
     let typingHideTimer = null;
-    function showTyping() {
+    function showTyping(kind, name) {
       const el = document.getElementById('typingIndicator');
-      el.innerHTML = `<span class="typing-dots">يكتب</span>`;
+      const label = kind === 'recording' ? 'يسجل صوت' : kind === 'camera' ? 'يصور صورة حية' : 'يكتب';
+      el.innerHTML = `<span class="typing-dots">${name ? esc(name) + ' ' : ''}${label}</span>`;
       el.classList.add('show');
       clearTimeout(typingHideTimer);
       typingHideTimer = setTimeout(hideTyping, 4000);
@@ -3494,6 +3787,13 @@
       const lastImg = state.currentChatMessages.slice().reverse().find(m => m.type === 'image' || m.type === 'video');
       if (!lastImg) { Tawasul.ui.toast('لا توجد صور في المحادثة', 'info'); return; }
       openLightbox(lastImg.file, lastImg.type === 'video' ? 'video' : 'image');
+      if (state.currentChat && !state.currentChat.isGroup) {
+        Tawasul.socket.emit('message:action', {
+          to: state.currentChat.uid,
+          action: 'screenshot_image',
+          messageId: lastImg.id || null
+        });
+      }
       setTimeout(() => Tawasul.ui.toast('📸 خذ لقطة شاشة الآن', 'info', 3000), 500);
     });
 
@@ -3528,10 +3828,13 @@
       fileViewerTitle.textContent = name || 'ملف';
       fileViewerBody.innerHTML = '';
 
-      const isImage = mime?.startsWith('image/');
-      const isVideo = mime?.startsWith('video/');
-      const isAudio = mime?.startsWith('audio/');
-      const isPdf = mime === 'application/pdf' || name?.toLowerCase().endsWith('.pdf');
+      const lower = (name || '').toLowerCase();
+      const isImage = mime?.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(lower);
+      const isVideo = mime?.startsWith('video/') || /\.(mp4|webm|mov|mkv)$/i.test(lower);
+      const isAudio = mime?.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|aac|opus)$/i.test(lower);
+      const isPdf = mime === 'application/pdf' || lower.endsWith('.pdf');
+      const isHtml = mime === 'text/html' || lower.endsWith('.html') || lower.endsWith('.htm');
+      const isText = mime?.startsWith('text/') || /\.(txt|md|csv|json|log|js|css)$/i.test(lower);
 
       if (isImage) {
         fileViewerBody.innerHTML = `<img src="${esc(url)}" alt="${esc(name)}">`;
@@ -3539,15 +3842,22 @@
         fileViewerBody.innerHTML = `<video src="${esc(url)}" controls autoplay></video>`;
       } else if (isAudio) {
         fileViewerBody.innerHTML = `<audio src="${esc(url)}" controls autoplay style="width:100%;"></audio>`;
-      } else if (isPdf) {
-        fileViewerBody.innerHTML = `<iframe src="${esc(url)}"></iframe>`;
+      } else if (isPdf || isHtml) {
+        fileViewerBody.innerHTML = `<iframe src="${esc(url)}" sandbox="allow-same-origin allow-scripts" style="width:100%;height:70vh;border:0;border-radius:12px;background:#fff;"></iframe>
+          <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:8px;">معاينة داخل الصفحة — يمكنك التحميل أو المشاركة من الأزرار أعلاه</p>`;
+      } else if (isText) {
+        fileViewerBody.innerHTML = `<iframe src="${esc(url)}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:12px;background:var(--bg-2);"></iframe>`;
       } else {
         fileViewerBody.innerHTML = `
           <div class="file-info-box">
             <i class="fas fa-file"></i>
             <div style="font-size:15px;font-weight:800;margin-bottom:6px;">${esc(name || 'ملف')}</div>
-            <div style="font-size:12px;color:var(--text-muted);">${fmtSize(size || 0)}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">${fmtSize(size || 0)}</div>
+            <button class="btn btn-primary btn-sm" id="fileViewerOpenTab"><i class="fas fa-up-right-from-square"></i> فتح في تبويب جديد</button>
           </div>`;
+        setTimeout(() => {
+          document.getElementById('fileViewerOpenTab')?.addEventListener('click', () => window.open(url, '_blank'));
+        }, 0);
       }
 
       showModal('fileViewerModal');
@@ -3555,17 +3865,18 @@
 
     fileViewerDownload.addEventListener('click', () => {
       if (!state.fileViewerCurrent) return;
+      const cur = state.fileViewerCurrent;
       const a = document.createElement('a');
-      a.href = state.fileViewerCurrent.url;
-      a.download = state.fileViewerCurrent.name || 'file';
+      a.href = cur.url;
+      a.download = cur.name || 'file';
       a.click();
-      // إشعار للطرف الآخر
       if (state.currentChat && !state.currentChat.isGroup) {
-        Tawasul.socket.emit('message:action', {
-          to: state.currentChat.uid,
-          action: 'download',
-          messageId: null
-        });
+        const mime = cur.mime || '';
+        const n = (cur.name || '').toLowerCase();
+        let action = 'save_file';
+        if (mime.startsWith('image/') || /\.(jpe?g|png|gif|webp)$/i.test(n)) action = 'save_image';
+        else if (mime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(n)) action = 'save_video';
+        Tawasul.socket.emit('message:action', { to: state.currentChat.uid, action, messageId: null });
       }
       Tawasul.ui.toast('تم بدء التحميل', 'success');
     });
@@ -3627,7 +3938,7 @@
 
     function renderStickersGrid() {
       if (state.stickers.length === 0) {
-        stickersGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">لا توجد ملصقات — أضف ملصقاً جديداً</div>`;
+        stickersGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">لا توجد ملصقات — أضف من صورة أو نص</div>`;
         return;
       }
       stickersGrid.innerHTML = state.stickers.map(s => `
@@ -3641,19 +3952,60 @@
 
     addStickerBtn.addEventListener('click', () => stickerFileInput.click());
 
+    /* ✏️ ملصق من نص (Canvas → PNG → رفع) */
+    document.getElementById('addTextStickerBtn')?.addEventListener('click', async () => {
+      const text = prompt('اكتب نص الملصق (سطر أو سطرين):');
+      if (!text || !text.trim()) return;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512; canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 512, 512);
+        // خلفية شفافة مع دائرة خفيفة
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
+        ctx.beginPath(); ctx.arc(256, 256, 240, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#F59E0B';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.direction = 'rtl';
+        const lines = text.trim().split(/\n/).slice(0, 4);
+        const fontSize = lines.length > 2 ? 42 : lines.length > 1 ? 52 : 64;
+        ctx.font = `900 ${fontSize}px Cairo, Segoe UI, sans-serif`;
+        const startY = 256 - ((lines.length - 1) * fontSize * 0.65);
+        lines.forEach((line, i) => ctx.fillText(line.slice(0, 24), 256, startY + i * fontSize * 1.2));
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        const file = new File([blob], `sticker-text-${Date.now()}.png`, { type: 'image/png' });
+        const uploaded = await Tawasul.uploadFile(file);
+        await Tawasul.post('/api/stickers', { url: uploaded.url, type: 'image' });
+        await loadStickers();
+        renderStickersGrid();
+        Tawasul.ui.toast('تم إنشاء ملصق النص', 'success');
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل إنشاء الملصق', 'error'); }
+    });
+
     stickerFileInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       stickerFileInput.value = '';
       try {
         const uploaded = await Tawasul.uploadFile(file);
-        const type = uploaded.mime?.startsWith('video/') ? 'video' : 'image';
+        const type = (uploaded.mime || file.type || '').startsWith('video/') ? 'video' : 'image';
         await Tawasul.post('/api/stickers', { url: uploaded.url, type });
         await loadStickers();
         renderStickersGrid();
         Tawasul.ui.toast('تم إضافة الملصق', 'success');
       } catch (err) { Tawasul.ui.toast(err.message || 'فشل إضافة الملصق', 'error'); }
     });
+
+    /* ✏️ حفظ ملصق وصلك كملصق خاص بك */
+    async function saveUrlAsMySticker(url, type = 'image') {
+      if (!url) return;
+      try {
+        await Tawasul.post('/api/stickers', { url, type: type === 'video' ? 'video' : 'image' });
+        await loadStickers();
+        Tawasul.ui.toast('تم حفظ الملصق عندك', 'success');
+      } catch (err) { Tawasul.ui.toast(err.message || 'فشل الحفظ', 'error'); }
+    }
 
     stickersGrid.addEventListener('click', async (e) => {
       const delBtn = e.target.closest('[data-del-sticker]');
@@ -3819,27 +4171,30 @@
       const s = list[idx];
       const isMine = s.uid === uidOf(state.me);
 
-      // شريط التقدم
       statusProgress.innerHTML = list.map((_, i) => `
         <div class="status-progress-bar">
           <div class="fill" style="width: ${i < idx ? 100 : i === idx ? 0 : 0}%;"></div>
         </div>`).join('');
 
-      // المحتوى
       const author = s.author || { name: s.uid };
+      const viewsHint = isMine && Array.isArray(s.views) && s.views.length
+        ? `<div class="status-views" style="font-size:12px;opacity:.85;margin-top:8px;">👁 شاهده: ${s.views.map(v => esc(v.name)).join('، ')}</div>`
+        : '';
       statusContent.innerHTML = `
         <div class="status-author">${esc(author.name)}</div>
         ${s.text ? `<div class="status-text">${esc(s.text)}</div>` : ''}
         ${s.image ? `<img class="status-image" src="${esc(s.image)}" alt="">` : ''}
+        ${viewsHint}
       `;
 
-      // شريط الرد
       statusReplyBar.style.display = isMine ? 'none' : 'flex';
-      // زر الحذف
       statusDeleteBtn.style.display = isMine ? 'flex' : 'none';
       state.statusDeleteTarget = isMine ? s.id : null;
 
-      // بدء شريط التقدم
+      if (!isMine && s.id) {
+        Tawasul.post(`/api/statuses/${encodeURIComponent(s.id)}/view`, {}).catch(() => {});
+      }
+
       const fill = statusProgress.children[idx]?.querySelector('.fill');
       if (fill) {
         let progress = 0;
