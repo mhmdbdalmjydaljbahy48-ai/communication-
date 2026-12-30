@@ -795,6 +795,7 @@
        10) شاشة النجاح
        ============================================================ */
     function showSuccess(title, message) {
+  try { localStorage.setItem('tawasul-last', JSON.stringify({ country: state.country, phone: state.phone })); } catch {}
       document.getElementById('successTitle').textContent = title;
       document.getElementById('successMessage').textContent = message;
       goToStep('success');
@@ -828,6 +829,28 @@
         else if (state.step === 4) goToStep(3);
       }
     });
-  </script>
+  
+/* ===== رقم محفوظ: اطلب كلمة السر فقط ===== */
+(() => {
+  let last;
+  try { last = JSON.parse(localStorage.getItem('tawasul-last')); } catch {}
+  if (!last?.country || !last.phone) return;
+  const box = document.createElement('dialog');
+  box.dir = 'rtl';
+  box.style.cssText = 'width:min(92vw,360px);border:0;border-radius:14px;padding:20px;background:#1f2430;color:#fff;text-align:center';
+  box.innerHTML = '<p id="qNum" dir="ltr"></p><input id="qPwd" type="password" placeholder="كلمة السر" style="width:100%;padding:10px"><p id="qErr" style="color:#f66"></p><button class="btn btn-primary btn-block" id="qGo">دخول</button><button class="btn btn-ghost btn-block" id="qOther">دخول بحساب آخر</button>';
+  document.body.appendChild(box);
+  box.querySelector('#qNum').textContent = `${last.country.code} ${last.phone}`;
+  box.querySelector('#qOther').onclick = () => box.close();
+  box.querySelector('#qGo').onclick = async () => {
+    state.country = last.country; state.phone = last.phone;
+    try {
+      await doDirectLogin(box.querySelector('#qPwd').value || undefined);
+      box.close(); showSuccess('مرحباً بعودتك! 👋', 'جارٍ استعادة جلستك...');
+    } catch (e) { box.querySelector('#qErr').textContent = e.message || 'تعذّر الدخول'; }
+  };
+  box.showModal();
+})();
+</script>
 </body>
 </html>
