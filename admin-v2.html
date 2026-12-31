@@ -1237,6 +1237,20 @@
           Tawasul.ui.toast('تم حذف المستخدم', 'success');
         } catch (err) { Tawasul.ui.toast(err.message || 'فشل الحذف', 'error'); }
       };
+      const banDevice = document.createElement('button');
+      banDevice.className = 'btn btn-danger btn-block';
+      banDevice.style.marginTop = '12px';
+      banDevice.textContent = '📵 حذف وحظر الجوال كامل';
+      banDevice.onclick = async () => {
+        try {
+          await Tawasul.del(`/api/admin/users/${encodeURIComponent(targetUid)}?device=1`);
+          state.users = state.users.filter(u => uid(u) !== targetUid);
+          renderAll();
+          closeModal('confirmModal');
+          Tawasul.ui.toast('تم الحذف وحظر الجوال', 'success');
+        } catch (err) { Tawasul.ui.toast(err.message || 'فشل الحظر', 'error'); }
+      };
+      document.getElementById('confirmMessage').appendChild(banDevice);
       showModal('confirmModal');
     }
 
