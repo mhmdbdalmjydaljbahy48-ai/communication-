@@ -1627,5 +1627,43 @@
        ============================================================ */
     document.addEventListener('DOMContentLoaded', init);
   </script>
+<script>
+(() => {
+  const box = document.createElement('dialog');
+  box.dir = 'rtl';
+  box.style.cssText = 'width:min(92vw,420px);max-height:80vh;border:1px solid #47361f;border-radius:18px;padding:18px;background:#26221f;color:#fff';
+  const open = document.createElement('button');
+  open.className = 'btn btn-primary';
+  open.textContent = '🔓 المحظورين';
+  open.style.cssText = 'position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:50';
+  document.body.append(box, open);
+  const button = (text, onClick) => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-ghost'; b.textContent = text;
+    b.onclick = async () => { try { await onClick(); } catch (e) { Tawasul.ui.toast(e.message || 'تعذّر التنفيذ', 'error'); } };
+    return b;
+  };
+  async function show() {
+    const { banned } = await Tawasul.get('/api/admin/banned');
+    box.replaceChildren(Object.assign(document.createElement('h3'), { textContent: banned.length ? 'المحظورين' : 'ما فيه محظورين' }));
+    banned.forEach(b => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0';
+      const name = document.createElement('span');
+      name.textContent = b.device ? `📵 جوال: ${b.reason}` : `📞 ${b.countryCode} ${b.phone}`;
+      row.append(name, button('فك الحظر', async () => {
+        if (!confirm('فك الحظر؟')) return;
+        await Tawasul.post('/api/admin/unban', b);
+        Tawasul.ui.toast('تم فك الحظر', 'success');
+        await show();
+      }));
+      box.appendChild(row);
+    });
+    box.appendChild(button('إغلاق', () => box.close()));
+    if (!box.open) box.showModal();
+  }
+  open.onclick = () => show().catch(e => Tawasul.ui.toast(e.message, 'error'));
+})();
+</script>
 </body>
 </html>
