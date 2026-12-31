@@ -462,7 +462,7 @@ function sendPush(x, data) {
   });
 }
 function notify(userUid, title, body, tag) {
-  if (!webpush || !getUserByUid(userUid) || onlineUsers.has(userUid)) return;
+  if (!webpush || !getUserByUid(userUid)) return;
   const kind = String(tag || '').split('-')[0];
   pushSubs.filter(x => x.uid === userUid).forEach(x => {
     const hide = x.custom && disguise[kind];
@@ -546,18 +546,14 @@ app.post('/api/auth/login', (req, res) => {
 /* ===== رمز تأكيد بالبريد عند إنشاء الحساب فقط ===== */
 const mailCodes = new Map();
 const mailOffFile = () => path.join(DATA_DIR, 'email-verify-off');
-const mailVerifyConfigured = () => process.env.MAIL_VERIFY_ENABLED === 'true' && !!process.env.MAIL_URL;
-const mailOn = () => mailVerifyConfigured() && !fs.existsSync(mailOffFile());
+const mailOn = () => !!process.env.MAIL_URL && !fs.existsSync(mailOffFile());
 app.get('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
-  res.json({ enabled: mailOn(), configured: mailVerifyConfigured() });
+  res.json({ enabled: !fs.existsSync(mailOffFile()), configured: !!process.env.MAIL_URL });
 });
 app.post('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
-  if (req.body?.enabled && !mailVerifyConfigured()) {
-    return res.status(400).json({ error: 'تأكيد الإيميل مؤجل حالياً أو إعدادات البريد غير مكتملة' });
-  }
   if (req.body?.enabled) fs.rmSync(mailOffFile(), { force: true });
   else fs.writeFileSync(mailOffFile(), '1');
-  res.json({ ok: true, enabled: mailOn() });
+  res.json({ ok: true });
 });
 app.post('/api/auth/send-code', async (req, res) => {
   if (!mailOn()) return res.json({ required: false });
@@ -1339,12 +1335,11 @@ app.get('/api/groups/:id/messages/:messageId/seen', authMiddleware, (req, res) =
 app.get('/api/push/key', authMiddleware, (req, res) => res.json({ key: webpush?.publicKeyValue || null }));
 app.post('/api/push/subscribe', authMiddleware, (req, res) => {
   const { sub, off, custom } = req.body || {};
-  if (!webpush) return res.status(503).json({ error: 'خدمة الإشعارات غير مهيأة في السيرفر' });
-  if (!sub?.endpoint || (!off && (!sub.keys?.p256dh || !sub.keys?.auth))) return res.status(400).json({ error: 'اشتراك الإشعارات غير مكتمل' });
-  pushSubs = pushSubs.filter(x => x?.sub?.endpoint !== sub.endpoint);
+  if (!sub?.endpoint) return res.status(400).json({ error: 'اشتراك غير صالح' });
+  pushSubs = pushSubs.filter(x => x.sub.endpoint !== sub.endpoint);
   if (!off) pushSubs.push({ uid: req.uid, sub, custom: String(custom || '').trim().slice(0, 40) });
   savePush();
-  res.json({ ok: true, enabled: !off });
+  res.json({ ok: true });
 });
 app.post('/api/push/test', authMiddleware, async (req, res) => {
   if (!webpush) return res.status(500).json({ error: 'مكتبة web-push غير مثبتة في السيرفر' });
@@ -2331,10 +2326,8 @@ io.on('connection', (socket) => {
     if (peers.length >= 6) return ack({ error: 'المكالمة ممتلئة' });
     socket.join(gRoom(g.id));
     ack({ peers });
-    if (!peers.length) g.members.filter(u => u !== socket.uid).forEach(u => {
-      emitToUser(u, 'message:action', { from: socket.uid, fromName: socket.user.name, action: 'groupCall', data: { group: g.name } });
-      notify(u, socket.user.name, `بدأ مكالمة جماعية في ${g.name}`, 'call-' + g.id);
-    });
+    if (!peers.length) g.members.filter(u => u !== socket.uid).forEach(u =>
+      emitToUser(u, 'message:action', { from: socket.uid, fromName: socket.user.name, action: 'groupCall', data: { group: g.name } }));
   });
   socket.on('gcall:signal', ({ to, data } = {}) => {
     const target = io.sockets.sockets.get(to);
