@@ -438,6 +438,44 @@ app.use((req, res, next) => {
   if (!f.startsWith('/api') && f !== '/manifest.json' && /\.json$|^\/(data|node_modules)\/|^\/server[\w.-]*\.js$/.test(f)) return res.sendStatus(404);
   next();
 });
+app.get('/sw.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Service-Worker-Allowed', '/');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.send(`
+    self.addEventListener('push', event => {
+      let payload = {};
+      try { payload = event.data ? event.data.json() : {}; }
+      catch { payload = { body: event.data ? event.data.text() : 'لديك رسالة جديدة' }; }
+      const title = payload.title || 'تواصل';
+      const options = {
+        body: payload.body || 'لديك رسالة جديدة',
+        icon: payload.icon || '/favicon.ico',
+        badge: payload.badge || '/favicon.ico',
+        tag: payload.tag || 'tawasul',
+        renotify: true,
+        data: { url: payload.url || '/app-v2.html' }
+      };
+      event.waitUntil(self.registration.showNotification(title, options));
+    });
+
+    self.addEventListener('notificationclick', event => {
+      event.notification.close();
+      const target = new URL(event.notification.data?.url || '/app-v2.html', self.location.origin).href;
+      event.waitUntil((async () => {
+        const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const client of windows) {
+          if (new URL(client.url).origin !== self.location.origin) continue;
+          if (client.navigate && new URL(client.url).pathname !== new URL(target).pathname) await client.navigate(target);
+          await client.focus();
+          return;
+        }
+        await clients.openWindow(target);
+      })());
+    });
+  `);
+});
+
 app.use(express.static(__dirname));
 
 /* ===== إشعارات خارج الموقع (Web Push) ===== */
@@ -462,7 +500,7 @@ function sendPush(x, data) {
   });
 }
 function notify(userUid, title, body, tag) {
-  if (!webpush || !getUserByUid(userUid)) return;
+  if (!webpush || !getUserByUid(userUid) || onlineUsers.has(userUid)) return;
   const kind = String(tag || '').split('-')[0];
   pushSubs.filter(x => x.uid === userUid).forEach(x => {
     const hide = x.custom && disguise[kind];
@@ -546,14 +584,18 @@ app.post('/api/auth/login', (req, res) => {
 /* ===== رمز تأكيد بالبريد عند إنشاء الحساب فقط ===== */
 const mailCodes = new Map();
 const mailOffFile = () => path.join(DATA_DIR, 'email-verify-off');
-const mailOn = () => !!process.env.MAIL_URL && !fs.existsSync(mailOffFile());
+const mailVerifyConfigured = () => process.env.MAIL_VERIFY_ENABLED === 'true' && !!process.env.MAIL_URL;
+const mailOn = () => mailVerifyConfigured() && !fs.existsSync(mailOffFile());
 app.get('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
-  res.json({ enabled: !fs.existsSync(mailOffFile()), configured: !!process.env.MAIL_URL });
+  res.json({ enabled: mailOn(), configured: mailVerifyConfigured() });
 });
 app.post('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
+  if (req.body?.enabled && !mailVerifyConfigured()) {
+    return res.status(400).json({ error: 'تأكيد الإيميل مؤجل حالياً أو إعدادات البريد غير مكتملة' });
+  }
   if (req.body?.enabled) fs.rmSync(mailOffFile(), { force: true });
   else fs.writeFileSync(mailOffFile(), '1');
-  res.json({ ok: true });
+  res.json({ ok: true, enabled: mailOn() });
 });
 app.post('/api/auth/send-code', async (req, res) => {
   if (!mailOn()) return res.json({ required: false });
