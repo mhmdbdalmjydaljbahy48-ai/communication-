@@ -441,7 +441,7 @@ app.use(express.static(__dirname));
 
 /* ===== إشعارات خارج الموقع (Web Push) ===== */
 let webpush = null, pushSubs = [];
-const pushFile = n => path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), n);
+const pushFile = n => path.join(DATA_DIR, n);
 const savePush = () => { try { fs.writeFileSync(pushFile('push.json'), JSON.stringify(pushSubs)); } catch {} };
 try {
   webpush = require('web-push');
@@ -551,6 +551,17 @@ app.post('/api/auth/send-code', async (req, res) => {
   } catch { return res.status(502).json({ error: 'تعذّر إرسال الرمز' }); }
   mailCodes.set(key, { mail, code, at: Date.now(), tries: 0 });
   res.json({ required: true, sent: true });
+});
+
+app.post('/api/auth/verify-code', (req, res) => {
+  const { countryCode, phone, code } = req.body || {};
+  const c = mailCodes.get(String(countryCode) + phone);
+  if (!c || Date.now() - c.at > 600000 || ++c.tries > 5 || c.code !== String(code || '').trim()) {
+    return res.status(403).json({ error: 'الرمز خطأ، تأكد من إيميلك' });
+  }
+  c.tries = 0;
+  c.at = Date.now();
+  res.json({ ok: true });
 });
 
 app.post('/api/auth/register', (req, res) => {
