@@ -640,6 +640,17 @@
       .msg-row .msg-del-btn { opacity: 0.85; }
     }
   </style>
+  <style>
+    .chat-header .icon-btn { width: 30px; height: 30px; font-size: 13px; }
+    .chat-header .chat-actions { flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
+    .chat-header .chat-user-info { min-width: 90px; }
+    .chat-header #chatSub { font-size: 10px !important; white-space: normal !important; max-width: none !important; }
+  </style>
+  <style>
+    /* الاسم والحالة فوق، والأزرار في سطر تحت */
+    .chat-header { flex-wrap: wrap; height: auto !important; }
+    .chat-header .chat-actions { width: 100%; justify-content: space-around; }
+  </style>
 </head>
 <body>
 
@@ -1437,7 +1448,7 @@
         if (state.currentChat && !state.currentChat.isGroup && state.currentChat.uid === from) {
           state.currentChatMessages.push(message);
           renderMessages();
-          Tawasul.socket.emit('message:read', { messageId: message.id, to: from });
+          if (chatVisible()) Tawasul.socket.emit('message:read', { messageId: message.id, to: from });
         } else {
           const sender = state.friends.find(f => f.otherUid === from)?.otherUser;
           const senderName = sender?.name || from;
@@ -1524,6 +1535,7 @@
 
       /* ✏️ إجراءات الرسائل (تحميل، مشاركة، لقطة شاشة، حفظ) */
       Tawasul.on('message:action', ({ from, fromName, action, messageId, data }) => {
+        if (action === 'groupCall') { Tawasul.ui.toast(`${fromName} بدأ مكالمة في ${data.group}، اضغط 📞 للانضمام`); return; }
         if (action === 'joinRequest') { Tawasul.ui.toast(`${fromName} يريد الانضمام إلى ${data?.group || 'قروب'}`, 'info', 5000); return; }
         if (action === 'edit' || action === 'delivered') {
           const m = state.currentChatMessages.find(x => x.id === messageId);
@@ -2417,7 +2429,7 @@
        ============================================================ */
     function openDeleteMsgModal(messageId) {
       if (!state.currentChat) return;
-      state.deleteMsgTarget = { messageId, otherUid: state.currentChat.uid };
+      state.deleteMsgTarget = { messageId, otherUid: state.currentChat.uid, groupId: state.currentChat.isGroup ? state.currentChat.groupId : null };
       showModal('deleteMsgModal');
     }
 
@@ -2431,6 +2443,7 @@
 
       try {
         await Tawasul.del(
+          t.groupId ? `/api/groups/${t.groupId}/messages/${encodeURIComponent(t.messageId)}?scope=${scope}` :
           `/api/messages/${encodeURIComponent(t.otherUid)}/${encodeURIComponent(t.messageId)}?scope=${scope}`
         );
 
@@ -2640,14 +2653,14 @@
       const isTyping = typingEl?.classList.contains('show');
 
       if (isTyping) {
-        sub.innerHTML = `<span style="color:#FAFAF9;font-weight:700">${typingEl.textContent || 'يكتب…'}</span>`;
+        sub.innerHTML = `<span style="color:#FAFAF9;font-weight:700">⚪ ${typingEl.textContent || 'يكتب…'}</span>`;
       } else if (isOnLan) {
         sub.innerHTML = `<span class="lan-tag"><i class="fas fa-wifi"></i> نفس الشبكة</span>`;
       } else if (isOnline) {
-        sub.innerHTML = `<span class="online-tag">متصل</span>`;
+        sub.innerHTML = `<span class="online-tag">🔵 متصل</span>`;
       } else {
         const lastSeen = formatLastSeen(state.currentChat.uid);
-        sub.innerHTML = `<span class="offline-tag" style="font-size:10px">${esc(lastSeen)}</span>`;
+        sub.innerHTML = `<span class="offline-tag" style="font-size:10px">${state.lastSeen[state.currentChat.uid] ? '🟢 ' + esc(lastSeen) + ' · الساعة ' + fmtTime(state.lastSeen[state.currentChat.uid]) : '🔴 ' + esc(lastSeen)}</span>`;
       }
       sub.hidden = false;
     }
@@ -2717,7 +2730,7 @@
       if (isOut && m.readAt) {
         metaHTML = `<span class="msg-read"><i class="fas fa-check-double"></i> شافها ${fmtTime(m.readAt)}</span>`;
       } else if (isOut && m.deliveredAt) {
-        metaHTML = `<span>${time} · وصلت</span>`;
+        metaHTML = `<span>وصلت الساعة ${fmtTime(m.deliveredAt)}</span>`;
       } else {
         metaHTML = `<span>${time}</span>`;
       }
@@ -2862,7 +2875,7 @@
         const areaRect = messagesArea.getBoundingClientRect();
         if (rect.top < areaRect.bottom && rect.bottom > areaRect.top) visibleUnread.push(m);
       });
-      if (visibleUnread.length === 0) return;
+      if (visibleUnread.length === 0 || !chatVisible()) return;
       visibleUnread.forEach(m => {
         m.readAt = Date.now();
         Tawasul.socket.emit('message:read', { to: state.currentChat.uid, messageId: m.id });
@@ -3541,7 +3554,8 @@
     setInterval(async () => {
       const gid = groupId();
       membersBtn.hidden = !gid;
-      if (!gid) { area.style.backgroundImage = ''; return; }
+      if (!gid) { if (area.dataset.groupBg) { delete area.dataset.groupBg; if (!state.currentChat) area.style.backgroundImage = ''; } return; }
+      area.dataset.groupBg = '1';
       if (document.hidden) return;
       try {
         await Tawasul.post(`/api/groups/${gid}/seen`, {});
@@ -3637,6 +3651,86 @@
 
     // الحالة تُعرض عبر updateChatHeaderStatus فقط (بدون سطر إضافي متعارض)
     setInterval(() => { if (state.currentChat) updateChatHeaderStatus(); }, 1500);
+    // ===== خروج/إبلاغ + مكالمة القروب =====
+    const headBtn = (icon, title, onClick) => {
+      const b = document.createElement('button');
+      b.className = 'icon-btn'; b.textContent = icon; b.title = title; b.hidden = true;
+      b.onclick = () => run(onClick); gearBtn.before(b); return b;
+    };
+    const moreBtn = headBtn('⋮', 'خروج وإبلاغ', async () => {
+      const id = state.currentChat.groupId;
+      const { members } = await Tawasul.get(`/api/groups/${id}/info`);
+      sheet.replaceChildren(); line('خيارات القروب');
+      addBtn('🚪 خروج من القروب', async () => {
+        if (!confirm('الخروج من هذا القروب؟')) return;
+        await Tawasul.post(`/api/groups/${id}/leave`, {});
+        sheet.close();
+        state.groups = state.groups.filter(x => x.id !== id);
+        closeChat(); renderList();
+      });
+      line('🚩 إبلاغ عن عضو');
+      members.filter(m => m.uid !== uidOf(state.me)).forEach(m => addBtn(m.name, () => { sheet.close(); openReportModal(m.uid); }));
+      addBtn('إغلاق', () => sheet.close());
+      sheet.showModal();
+    });
+
+    const peers = new Map();
+    let stream = null, bound = false;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;bottom:90px;inset-inline:12px;z-index:60;background:#14532d;color:#fff;border-radius:12px;padding:10px;text-align:center';
+    bar.hidden = true; document.body.appendChild(bar);
+    const count = document.createElement('span'); bar.appendChild(count);
+    const update = () => { count.textContent = `مكالمة القروب · ${peers.size + 1} مشارك `; };
+    const drop = id => { const p = peers.get(id); if (p) { p.pc.close(); p.audio.remove(); peers.delete(id); update(); } };
+    const hangup = () => { Tawasul.socket.emit('gcall:leave'); [...peers.keys()].forEach(drop); stream?.getTracks().forEach(t => t.stop()); stream = null; bar.hidden = true; };
+    addBtn('إنهاء', hangup, bar);
+    const send = (to, data) => Tawasul.socket.emit('gcall:signal', { to, data });
+    function peer(id) {
+      if (peers.has(id)) return peers.get(id).pc;
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      const audio = document.createElement('audio'); audio.autoplay = true; document.body.appendChild(audio);
+      stream.getTracks().forEach(t => pc.addTrack(t, stream));
+      pc.ontrack = e => { audio.srcObject = e.streams[0]; };
+      pc.onicecandidate = e => { if (e.candidate) send(id, { candidate: e.candidate }); };
+      peers.set(id, { pc, audio }); update(); return pc;
+    }
+    async function onSignal({ from, data }) {
+      if (!stream) return;
+      const pc = peer(from);
+      if (data.candidate) return pc.addIceCandidate(data.candidate);
+      await pc.setRemoteDescription(data.sdp);
+      if (data.sdp.type === 'offer') { await pc.setLocalDescription(await pc.createAnswer()); send(from, { sdp: pc.localDescription }); }
+    }
+    const callBtn = headBtn('📞', 'مكالمة جماعية', async () => {
+      if (stream) return;
+      const groupIdNow = state.currentChat.groupId;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!bound) { bound = true; Tawasul.socket.on('gcall:signal', m => run(() => onSignal(m))); Tawasul.socket.on('gcall:left', ({ id }) => drop(id)); Tawasul.socket.on('disconnect', () => { if (stream) hangup(); }); }
+      Tawasul.socket.emit('gcall:join', { groupId: groupIdNow }, res => run(async () => {
+        if (res.error) { hangup(); throw new Error(res.error); }
+        bar.hidden = false; update();
+        for (const id of res.peers) { const pc = peer(id); await pc.setLocalDescription(await pc.createOffer()); send(id, { sdp: pc.localDescription }); }
+      }));
+    });
+    setInterval(() => { moreBtn.hidden = callBtn.hidden = !state.currentChat?.isGroup; }, 500);
+
+    // زرار البحث والخلفية داخل القائمة بدل ما يغطون الصفحة
+    const tools = document.createElement('div');
+    tools.style.cssText = 'display:flex;gap:6px;justify-content:center';
+    document.querySelector('.sidebar-header').after(tools);
+    [findBtn, coverBtn].forEach(b => { b.style.cssText = 'font-size:12px;padding:4px 10px'; tools.appendChild(b); });
+    function chatVisible() {
+      if (document.hidden || !state.currentChat) return false;
+      const el = document.getElementById('messagesArea'), r = el.getBoundingClientRect();
+      return r.width > 0 && r.left < innerWidth && r.right > 0 && getComputedStyle(el).visibility !== 'hidden';
+    }
+    // الضغط على اسم عضو في القروب يفتح ملفه (طلب صداقة / مراسلة)
+    document.getElementById('messagesArea').addEventListener('click', e => {
+      const name = e.target.closest('.msg-sender-name');
+      const id = name?.closest('.msg-row')?.dataset.msgId;
+      const m = id && state.currentChatMessages.find(x => String(x.id) === id);
+      if (m && m.from !== uidOf(state.me)) openUserProfile(m.from);
+    });
     let typingHideTimer = null;
     function showTyping(kind, name) {
       const el = document.getElementById('typingIndicator');
