@@ -925,5 +925,24 @@
   box.showModal();
 })();
 </script>
+<script>
+/* اقتراح من خارج + تواصل معنا */
+(() => {
+  const CONTACT = 'mailto:mhmdbdalmjydaljbahy48@gmail.com';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:8px;justify-content:center;padding:12px';
+  const button = (text, onClick) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost'; b.textContent = text; b.onclick = onClick; bar.appendChild(b);
+  };
+  button('💡 اقتراح', async () => {
+    const text = prompt('اكتب اقتراحك');
+    if (!text?.trim()) return;
+    try { await Tawasul.post('/api/suggest', { text }); Tawasul.ui.toast('وصل اقتراحك، شكراً', 'success'); }
+    catch (e) { Tawasul.ui.toast(e.message || 'تعذّر الإرسال', 'error'); }
+  });
+  button('🎧 تواصل معنا', () => { location.href = CONTACT + '?subject=' + encodeURIComponent('تواصل من صفحة الدخول'); });
+  document.body.appendChild(bar);
+})();
+</script>
 </body>
 </html>
