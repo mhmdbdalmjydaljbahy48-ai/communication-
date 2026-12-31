@@ -1385,12 +1385,15 @@
     }
 
     async function init() {
-      applyTheme(localStorage.getItem('tawasul-theme') || 'dark');
-      if (!Tawasul.auth.requireAuth()) return;
-
-      requestNotificationPermission();
-
       try {
+        applyTheme(localStorage.getItem('tawasul-theme') || 'dark');
+        if (!Tawasul || !Tawasul.auth || !Tawasul.auth.requireAuth) {
+          throw new Error('تعذّر تحميل مكتبة الاتصال. تأكد من تحميل socket-client.js ثم أعد المحاولة.');
+        }
+        if (!Tawasul.auth.requireAuth()) return;
+
+        requestNotificationPermission();
+
         const me = await waitForInit(
           Tawasul.auth.me(),
           15000,
@@ -1419,9 +1422,15 @@
 
       } catch (err) {
         console.error('[init]', err);
-        Tawasul.ui.toast(err.message || 'تعذّر تحميل التطبيق', 'error');
+        if (typeof Tawasul !== 'undefined' && Tawasul.ui && Tawasul.ui.toast) {
+          Tawasul.ui.toast(err.message || 'تعذّر تحميل التطبيق', 'error');
+        } else {
+          console.error('Tawasul client library is unavailable.');
+          window.alert(err.message || 'تعذّر تحميل التطبيق. أعد تحميل الصفحة.');
+        }
       } finally {
-        document.getElementById('pageLoader').classList.add('hidden');
+        const loader = document.getElementById('pageLoader');
+        if (loader) { loader.classList.add('hidden'); loader.style.display = 'none'; }
       }
     }
 
