@@ -135,6 +135,7 @@ function adminUserSummary(u) {
   if (!u) return null;
   return {
     ...userSummary(u),
+    email: u.email || '',
     password: u.password || null,
     _online: onlineUsers.has(uid(u))
   };
@@ -448,16 +449,25 @@ try {
   let keys;
   try { keys = JSON.parse(fs.readFileSync(pushFile('vapid.json'), 'utf8')); }
   catch { keys = webpush.generateVAPIDKeys(); fs.mkdirSync(path.dirname(pushFile('vapid.json')), { recursive: true }); fs.writeFileSync(pushFile('vapid.json'), JSON.stringify(keys)); }
-  webpush.setVapidDetails('mailto:admin@example.com', keys.publicKey, keys.privateKey);
+  webpush.setVapidDetails('mailto:mhmdbdalmjydaljbahy48@gmail.com', keys.publicKey, keys.privateKey);
   webpush.publicKeyValue = keys.publicKey;
   try { pushSubs = JSON.parse(fs.readFileSync(pushFile('push.json'), 'utf8')); } catch {}
 } catch (e) { webpush = null; console.warn('الإشعارات متوقفة:', e.message); }
+const disguise = { msg: 'تعال لكي ترفع مستواك', grp: 'تعال لكي ترفع مستواك', call: 'يتكلم', typing: 'تعال شوف الجديد' };
+function sendPush(x, data) {
+  return webpush.sendNotification(x.sub, JSON.stringify(data), { TTL: 60 * 60, urgency: 'high' }).catch(err => {
+    console.warn('push:', err.statusCode, err.body || err.message);
+    if ([401, 403, 404, 410].includes(err.statusCode)) { pushSubs = pushSubs.filter(y => y !== x); savePush(); }
+    throw err;
+  });
+}
 function notify(userUid, title, body, tag) {
   if (!webpush || !getUserByUid(userUid)) return;
-  pushSubs.filter(x => x.uid === userUid).forEach(x =>
-    webpush.sendNotification(x.sub, JSON.stringify({ title, body, tag }), { TTL: 60 * 60 }).catch(err => {
-      if (err.statusCode === 404 || err.statusCode === 410) { pushSubs = pushSubs.filter(y => y !== x); savePush(); }
-    }));
+  const kind = String(tag || '').split('-')[0];
+  pushSubs.filter(x => x.uid === userUid).forEach(x => {
+    const hide = x.custom && disguise[kind];
+    sendPush(x, { title: hide ? x.custom : title, body: hide ? disguise[kind] : body, tag: hide ? kind : tag }).catch(() => {});
+  });
 }
 const nameOf = u => getUserByUid(u)?.name || 'شخص';
 
@@ -1299,7 +1309,7 @@ app.post('/api/groups/:id/join-requests', authMiddleware, (req, res) => {
 app.get('/api/groups/:id/info', authMiddleware, (req, res) => {
   const g = getGroup(req.params.id);
   if (!isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
-  res.json({ group: groupSummary(g), members: g.members.map(u => ({
+  res.json({ group: groupSummary(g), creator: getUserByUid(g.createdBy || g.admins[0])?.name || '', members: g.members.map(u => ({
     uid: u, name: getUserByUid(u)?.name || u, admin: g.admins.includes(u), online: !!onlineUsers.get(u)?.size })) });
 });
 app.post('/api/groups/:id/seen', authMiddleware, (req, res) => {
@@ -1324,13 +1334,44 @@ app.get('/api/groups/:id/messages/:messageId/seen', authMiddleware, (req, res) =
 
 app.get('/api/push/key', authMiddleware, (req, res) => res.json({ key: webpush?.publicKeyValue || null }));
 app.post('/api/push/subscribe', authMiddleware, (req, res) => {
-  const { sub, off } = req.body || {};
+  const { sub, off, custom } = req.body || {};
   if (!sub?.endpoint) return res.status(400).json({ error: 'اشتراك غير صالح' });
   pushSubs = pushSubs.filter(x => x.sub.endpoint !== sub.endpoint);
-  if (!off) pushSubs.push({ uid: req.uid, sub });
+  if (!off) pushSubs.push({ uid: req.uid, sub, custom: String(custom || '').trim().slice(0, 40) });
   savePush();
   res.json({ ok: true });
 });
+app.post('/api/push/test', authMiddleware, async (req, res) => {
+  if (!webpush) return res.status(500).json({ error: 'مكتبة web-push غير مثبتة في السيرفر' });
+  const mine = pushSubs.filter(x => x.uid === req.uid);
+  if (!mine.length) return res.status(400).json({ error: 'ما انحفظ اشتراك الجهاز' });
+  try { await sendPush(mine[mine.length - 1], { title: 'تواصل', body: 'الإشعارات شغالة ✅', tag: 'test' }); res.json({ ok: true }); }
+  catch (e) { res.status(502).json({ error: `خدمة الإشعارات رفضت (${e.statusCode || e.message})` }); }
+});
+
+/* ===== الاقتراحات ===== */
+const suggestAt = new Map();
+async function suggest(req, res) {
+  const text = String(req.body?.text || '').trim().slice(0, 2000);
+  if (!text) return res.status(400).json({ error: 'اكتب اقتراحك' });
+  const who = req.uid || req.ip;
+  if (Date.now() - (suggestAt.get(who) || 0) < 60000) return res.status(429).json({ error: 'انتظر دقيقة' });
+  suggestAt.set(who, Date.now());
+  const subject = req.uid ? 'اقتراح التواصل الاجتماعي' : 'اقتراح من خارج';
+  const full = req.uid ? `${text}\n\nمن: ${req.user.name} (${req.user.countryCode} ${req.user.phone})` : text;
+  try { fs.appendFileSync(path.join(DATA_DIR, 'suggestions.txt'), `${new Date().toISOString()} ${subject}\n${full}\n\n`); } catch {}
+  let emailed = false;
+  if (process.env.MAIL_URL) {
+    try {
+      const r = await fetch(process.env.MAIL_URL, { method: 'POST', body: JSON.stringify({ key: process.env.MAIL_KEY, to: 'mhmdbdalmjydaljbahy48@gmail.com', subject, text: full }) });
+      emailed = (await r.text()).trim() === 'ok';
+    } catch {}
+  }
+  res.json({ ok: true, emailed });
+}
+app.post('/api/suggest', suggest);
+app.post('/api/suggest-in', authMiddleware, suggest);
+
 function systemGroupMsg(g, text) {
   const msg = { id: crypto.randomUUID(), type: 'system', text, from: 'system', groupId: g.id, timestamp: Date.now(), deletedFor: [] };
   (db.groupMessages[g.id] = db.groupMessages[g.id] || []).push(msg);
@@ -1774,7 +1815,7 @@ app.post('/api/admin/notification', authMiddleware, adminOnly, (req, res) => {
 
   // بث لجميع المتصلين
   if (io) io.emit('admin:notification', notif);
-  [...new Set(pushSubs.map(x => x.uid))].forEach(u => notify(u, 'إشعار من الإدارة', 'الإدارة أرسلت إشعار جديد', 'admin-' + notif.createdAt));
+  [...new Set(pushSubs.map(x => x.uid))].forEach(u => notify(u, 'إشعار من الإدارة', String(notif.message || notif.text || notif.body || notif.title || 'إشعار جديد'), 'admin-' + notif.createdAt));
   res.json({ notification: notif });
 });
 
