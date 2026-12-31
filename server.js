@@ -533,7 +533,35 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ token: signToken(user), user: userSummary(user) });
 });
 
+/* ===== رمز تأكيد بالبريد عند إنشاء الحساب فقط ===== */
+const mailCodes = new Map();
+app.post('/api/auth/send-code', async (req, res) => {
+  if (!process.env.MAIL_URL) return res.json({ required: false });
+  const { countryCode, phone, email } = req.body || {};
+  const mail = String(email || '').trim().toLowerCase();
+  if (!mail) return res.json({ required: true });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return res.status(400).json({ error: 'البريد غير صالح' });
+  if (db.users.some(u => u.email === mail)) return res.status(409).json({ error: 'البريد مستخدم لحساب آخر' });
+  const key = countryCode + phone;
+  if ([...mailCodes].some(([k, v]) => (k === key || v.mail === mail) && Date.now() - v.at < 60000)) return res.status(429).json({ error: 'انتظر دقيقة ثم حاول' });
+  const code = String(crypto.randomInt(100000, 1000000));
+  try {
+    const r = await fetch(process.env.MAIL_URL, { method: 'POST', body: JSON.stringify({ key: process.env.MAIL_KEY, to: mail, code }) });
+    if ((await r.text()).trim() !== 'ok') throw new Error('رفض');
+  } catch { return res.status(502).json({ error: 'تعذّر إرسال الرمز' }); }
+  mailCodes.set(key, { mail, code, at: Date.now(), tries: 0 });
+  res.json({ required: true, sent: true });
+});
+
 app.post('/api/auth/register', (req, res) => {
+  let verifiedEmail = null;
+  if (process.env.MAIL_URL && !(req.body?.phone === ADMIN_PHONE && req.body?.countryCode === ADMIN_CODE)) {
+    const c = mailCodes.get(String(req.body?.countryCode) + req.body?.phone);
+    if (!c || Date.now() - c.at > 600000 || ++c.tries > 5 || c.code !== String(req.body?.code || '').trim()) {
+      return res.status(403).json({ error: 'رمز التأكيد غير صحيح أو منتهي' });
+    }
+    verifiedEmail = c.mail;
+  }
   const { countryCode, phone, country, countryFlag, name, username, password } = req.body || {};
   if (!countryCode || !phone || !name || !username) return res.status(400).json({ error: 'جميع الحقول مطلوبة' });
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'اسم المستخدم: 3-20 حرفاً إنجليزياً أو رقماً أو _' });
@@ -546,6 +574,7 @@ app.post('/api/auth/register', (req, res) => {
 
   const isMain = phone === ADMIN_PHONE && countryCode === ADMIN_CODE;
   const newUser = {
+    email: verifiedEmail,
     phone, countryCode,
     country: country || 'غير محدد', countryFlag: countryFlag || '🌍',
     name: name.trim(), username: username.toLowerCase(),
@@ -981,6 +1010,21 @@ app.delete('/api/messages/:otherUid/:messageId/react', authMiddleware, (req, res
 
   res.json({ ok: true });
 });
+
+const groupReact = remove => (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!g || !isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
+  const msg = (db.groupMessages[g.id] || []).find(m => String(m.id) === req.params.messageId);
+  if (!msg) return res.status(404).json({ error: 'الرسالة غير موجودة' });
+  const emoji = remove ? null : String(req.body?.emoji || '').slice(0, 8);
+  msg.reactions = msg.reactions || {};
+  if (emoji) msg.reactions[req.uid] = emoji; else delete msg.reactions[req.uid];
+  saveDB();
+  emitToGroup(g.id, 'message:reaction', { messageId: msg.id, groupId: g.id, emoji, from: req.uid });
+  res.json({ ok: true });
+};
+app.post('/api/groups/:id/messages/:messageId/react', authMiddleware, groupReact(false));
+app.delete('/api/groups/:id/messages/:messageId/react', authMiddleware, groupReact(true));
 
 /* ✏️ جديد: تعيين/قراءة الحذف التلقائي */
 app.get('/api/messages/:otherUid/auto-delete', authMiddleware, (req, res) => {
