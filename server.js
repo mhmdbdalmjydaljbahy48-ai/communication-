@@ -449,7 +449,7 @@ try {
   let keys;
   try { keys = JSON.parse(fs.readFileSync(pushFile('vapid.json'), 'utf8')); }
   catch { keys = webpush.generateVAPIDKeys(); fs.mkdirSync(path.dirname(pushFile('vapid.json')), { recursive: true }); fs.writeFileSync(pushFile('vapid.json'), JSON.stringify(keys)); }
-  webpush.setVapidDetails('mailto:mhmdbdalmjydaljbahy48@gmail.com', keys.publicKey, keys.privateKey);
+  webpush.setVapidDetails('mailto:mhywbqaydaltmy08@gmail.com', keys.publicKey, keys.privateKey);
   webpush.publicKeyValue = keys.publicKey;
   try { pushSubs = JSON.parse(fs.readFileSync(pushFile('push.json'), 'utf8')); } catch {}
 } catch (e) { webpush = null; console.warn('الإشعارات متوقفة:', e.message); }
@@ -1309,7 +1309,7 @@ app.post('/api/groups/:id/join-requests', authMiddleware, (req, res) => {
 app.get('/api/groups/:id/info', authMiddleware, (req, res) => {
   const g = getGroup(req.params.id);
   if (!isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
-  res.json({ group: groupSummary(g), creator: getUserByUid(g.createdBy || g.admins[0])?.name || '', members: g.members.map(u => ({
+  res.json({ group: groupSummary(g), creator: getUserByUid(g.creatorUid || g.admins[0])?.name || '', members: g.members.map(u => ({
     uid: u, name: getUserByUid(u)?.name || u, admin: g.admins.includes(u), online: !!onlineUsers.get(u)?.size })) });
 });
 app.post('/api/groups/:id/seen', authMiddleware, (req, res) => {
@@ -1351,21 +1351,36 @@ app.post('/api/push/test', authMiddleware, async (req, res) => {
 
 /* ===== الاقتراحات ===== */
 const suggestAt = new Map();
+const SUGGEST_TO = 'mhywbqaydaltmy08@gmail.com';
+const SUGGEST_ON = false; // الإرسال موقّف مؤقتاً — خلّها true لتشغيله
 async function suggest(req, res) {
+  if (!SUGGEST_ON) return res.status(503).json({ error: 'الإرسال موقّف حالياً — قريباً' });
   const text = String(req.body?.text || '').trim().slice(0, 2000);
   if (!text) return res.status(400).json({ error: 'اكتب اقتراحك' });
-  const who = req.uid || req.ip;
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.ip;
+  const who = req.uid || ip;
   if (Date.now() - (suggestAt.get(who) || 0) < 60000) return res.status(429).json({ error: 'انتظر دقيقة' });
   suggestAt.set(who, Date.now());
-  const subject = req.uid ? 'اقتراح التواصل الاجتماعي' : 'اقتراح من خارج';
-  const full = req.uid ? `${text}\n\nمن: ${req.user.name} (${req.user.countryCode} ${req.user.phone})` : text;
+  const clean = v => String(v || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 100);
+  const name = clean(req.user?.name || req.body?.name) || 'زائر';
+  const typed = clean(req.body?.email || req.user?.email);
+  const replyTo = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(typed) ? typed : '';
+  const subject = clean(req.body?.subject) || (req.uid ? 'اقتراح التواصل الاجتماعي' : 'اقتراح من خارج');
+  let full = `${text}\n\nمن: ${name}`;
+  if (req.uid) full += ` (${req.user.countryCode} ${req.user.phone})`;
+  full += `\nالإيميل: ${replyTo || typed || 'ما عنده'}`;
   try { fs.appendFileSync(path.join(DATA_DIR, 'suggestions.txt'), `${new Date().toISOString()} ${subject}\n${full}\n\n`); } catch {}
   let emailed = false;
   if (process.env.MAIL_URL) {
     try {
-      const r = await fetch(process.env.MAIL_URL, { method: 'POST', body: JSON.stringify({ key: process.env.MAIL_KEY, to: 'mhmdbdalmjydaljbahy48@gmail.com', subject, text: full }) });
+      const r = await fetch(process.env.MAIL_URL, { method: 'POST', body: JSON.stringify({ key: process.env.MAIL_KEY, to: SUGGEST_TO, subject, text: full, replyTo, name }) });
       emailed = (await r.text()).trim() === 'ok';
     } catch {}
+  }
+  if (!emailed) {
+    suggestAt.delete(who);
+    console.warn('suggest: الإيميل ما انرسل، تأكد من MAIL_URL و MAIL_KEY');
+    return res.status(502).json({ error: 'تعذّر الإرسال، حاول لاحقاً' });
   }
   res.json({ ok: true, emailed });
 }
