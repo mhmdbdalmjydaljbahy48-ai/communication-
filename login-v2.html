@@ -889,7 +889,10 @@
   button('💡 اقتراح', async () => {
     const text = prompt('اكتب اقتراحك');
     if (!text?.trim()) return;
-    try { await Tawasul.post('/api/suggest', { text }); Tawasul.ui.toast('وصل اقتراحك، شكراً', 'success'); }
+    try {
+      const result = await Tawasul.post('/api/suggest', { text });
+      Tawasul.ui.toast(result.emailed ? 'تم إرسال اقتراحك إلى الإدارة عبر البريد، شكراً' : 'تم حفظ اقتراحك، لكن إرسال البريد غير مهيأ في السيرفر حالياً', result.emailed ? 'success' : 'warning');
+    }
     catch (e) { Tawasul.ui.toast(e.message || 'تعذّر الإرسال', 'error'); }
   });
   button('🎧 تواصل معنا', () => { location.href = CONTACT + '?subject=' + encodeURIComponent('تواصل من صفحة الدخول'); });
