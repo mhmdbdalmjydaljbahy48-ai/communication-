@@ -928,19 +928,21 @@
 <script>
 /* اقتراح من خارج + تواصل معنا */
 (() => {
-  const CONTACT = 'mailto:mhmdbdalmjydaljbahy48@gmail.com';
+  const CONTACT = 'mailto:mhywbqaydaltmy08@gmail.com';
   const bar = document.createElement('div');
   bar.style.cssText = 'display:flex;gap:8px;justify-content:center;padding:12px';
   const button = (text, onClick) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost'; b.textContent = text; b.onclick = onClick; bar.appendChild(b);
   };
   button('💡 اقتراح', async () => {
+    return Tawasul.ui.toast('قريباً'); // موقّف مؤقتاً — احذف هذا السطر لتشغيله
     const text = prompt('اكتب اقتراحك');
     if (!text?.trim()) return;
-    try { await Tawasul.post('/api/suggest', { text }); Tawasul.ui.toast('وصل اقتراحك، شكراً', 'success'); }
+    const email = prompt('إيميلك (اختياري، إذا ما عندك اتركه فاضي)') || '';
+    try { await Tawasul.post('/api/suggest', { text, email }); Tawasul.ui.toast('وصل اقتراحك، شكراً', 'success'); }
     catch (e) { Tawasul.ui.toast(e.message || 'تعذّر الإرسال', 'error'); }
   });
-  button('🎧 تواصل معنا', () => { location.href = CONTACT + '?subject=' + encodeURIComponent('تواصل من صفحة الدخول'); });
+  button('🎧 تواصل معنا', () => Tawasul.ui.toast('قريباً')); // موقّف مؤقتاً
   document.body.appendChild(bar);
 })();
 </script>
