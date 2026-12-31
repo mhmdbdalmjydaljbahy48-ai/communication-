@@ -1829,6 +1829,17 @@ app.delete('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
 });
 
 /* ✏️ حظر رقم */
+app.get('/api/admin/banned', authMiddleware, adminOnly, (req, res) => {
+  res.json({ banned: db.bannedPhones.map(b => ({ countryCode: b.countryCode, phone: b.phone, reason: b.reason || '', device: !!b.device, bannedAt: b.bannedAt })) });
+});
+app.post('/api/admin/unban', authMiddleware, adminOnly, (req, res) => {
+  const { countryCode, phone, bannedAt } = req.body || {};
+  const i = db.bannedPhones.findIndex(b => b.countryCode === countryCode && b.phone === phone && b.bannedAt === bannedAt);
+  if (i < 0) return res.status(404).json({ error: 'الحظر غير موجود' });
+  db.bannedPhones.splice(i, 1);
+  saveDB();
+  res.json({ ok: true });
+});
 app.post('/api/admin/ban', authMiddleware, adminOnly, (req, res) => {
   let { targetUid, countryCode, phone, reason } = req.body || {};
 
