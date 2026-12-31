@@ -140,10 +140,24 @@ function adminUserSummary(u) {
   };
 }
 
+function hideAvatars(data, viewer) {
+  const me = getUserByUid(viewer);
+  if (!data || me?.isAdmin) return data;
+  const copy = JSON.parse(JSON.stringify(data));
+  const hidden = id => id && id !== viewer && getUserByUid(id) && !areFriends(viewer, id);
+  const walk = o => {
+    if (!o || typeof o !== 'object') return;
+    if (o.avatar && hidden(o.uid || o.from)) o.avatar = null;
+    if (o.senderAvatar && hidden(o.from)) o.senderAvatar = null;
+    Object.values(o).forEach(walk);
+  };
+  walk(copy);
+  return copy;
+}
 function emitToUser(userUid, event, payload) {
   if (!io) return;
   const socks = onlineUsers.get(userUid);
-  if (socks) socks.forEach(sid => io.to(sid).emit(event, payload));
+  if (socks) { const safe = hideAvatars(payload, userUid); socks.forEach(sid => io.to(sid).emit(event, safe)); }
 }
 
 function emitToGroup(groupId, event, payload, excludeUid = null) {
@@ -352,7 +366,7 @@ const upload = multer({
   }),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const allowed = /\.(jpg|jpeg|png|gif|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac|opus|pdf|doc|docx|xls|xlsx|txt|zip|rar)$/i;
+    const allowed = /\.(jpg|jpeg|png|gif|webp|mp4|webm|mov|mp3|wav|ogg|m4a|aac|opus|pdf|doc|docx|xls|xlsx|txt|zip|rar|html|htm)$/i;
     if (!allowed.test(path.extname(file.originalname))) return cb(new Error('امتداد الملف غير مدعوم'));
     cb(null, true);
   }
@@ -367,9 +381,21 @@ io = new Server(server, {
 });
 
 app.use(cors());
+app.use((req, res, next) => {
+  const json = res.json.bind(res);
+  res.json = body => json(req.uid ? hideAvatars(body, req.uid) : body);
+  next();
+});
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
-app.use('/uploads', express.static(UPLOAD_DIR));
+// ملفات HTML تنزل تحميل ولا تشتغل داخل الموقع (حماية الحسابات)
+app.use('/uploads', (req, res, next) => {
+  if (/\.html?$/i.test(req.path)) {
+    res.setHeader('Content-Disposition', 'attachment');
+    res.setHeader('Content-Security-Policy', 'sandbox');
+  }
+  next();
+}, express.static(UPLOAD_DIR));
 
 const STATIC_BLOCKLIST = ['/data', '/server.js', '/package.json', '/package-lock.json', '/.env', '/.git'];
 app.use((req, res, next) => {
@@ -1926,7 +1952,7 @@ io.on('connection', (socket) => {
 
   io.emit('user:online', {
     uid: initUid, name: socket.user.name, username: socket.user.username,
-    avatar: socket.user.avatar, subnet: mySubnet
+    avatar: null, subnet: mySubnet
   });
 
   const onlineList = [];
@@ -2097,6 +2123,29 @@ io.on('connection', (socket) => {
   });
 
   /* ---------- المكالمات ---------- */
+  /* ===== مكالمة القروب ===== */
+  const gRoom = id => 'gcall:' + id;
+  socket.on('gcall:join', ({ groupId } = {}, ack) => {
+    const g = getGroup(groupId);
+    if (!g || !isGroupMember(g, socket.uid) || typeof ack !== 'function') return;
+    const peers = [...(io.sockets.adapter.rooms.get(gRoom(g.id)) || [])];
+    if (peers.length >= 6) return ack({ error: 'المكالمة ممتلئة' });
+    socket.join(gRoom(g.id));
+    ack({ peers });
+    if (!peers.length) g.members.filter(u => u !== socket.uid).forEach(u =>
+      emitToUser(u, 'message:action', { from: socket.uid, fromName: socket.user.name, action: 'groupCall', data: { group: g.name } }));
+  });
+  socket.on('gcall:signal', ({ to, data } = {}) => {
+    const target = io.sockets.sockets.get(to);
+    if (target && [...socket.rooms].some(r => r.startsWith('gcall:') && target.rooms.has(r))) target.emit('gcall:signal', { from: socket.id, data });
+  });
+  const leaveCall = () => [...socket.rooms].filter(r => r.startsWith('gcall:')).forEach(r => {
+    socket.to(r).emit('gcall:left', { id: socket.id });
+    socket.leave(r);
+  });
+  socket.on('gcall:leave', leaveCall);
+  socket.on('disconnecting', leaveCall);
+
   socket.on('call:offer', ({ to, offer, type, groupId }) => {
     if (!to && !groupId) return;
     // في وضع المشرفين فقط بالقروب: الأعضاء لا يبدأون مكالمات
