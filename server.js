@@ -535,8 +535,18 @@ app.post('/api/auth/login', (req, res) => {
 
 /* ===== رمز تأكيد بالبريد عند إنشاء الحساب فقط ===== */
 const mailCodes = new Map();
+const mailOffFile = () => path.join(DATA_DIR, 'email-verify-off');
+const mailOn = () => !!process.env.MAIL_URL && !fs.existsSync(mailOffFile());
+app.get('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
+  res.json({ enabled: !fs.existsSync(mailOffFile()), configured: !!process.env.MAIL_URL });
+});
+app.post('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
+  if (req.body?.enabled) fs.rmSync(mailOffFile(), { force: true });
+  else fs.writeFileSync(mailOffFile(), '1');
+  res.json({ ok: true });
+});
 app.post('/api/auth/send-code', async (req, res) => {
-  if (!process.env.MAIL_URL) return res.json({ required: false });
+  if (!mailOn()) return res.json({ required: false });
   const { countryCode, phone, email } = req.body || {};
   const mail = String(email || '').trim().toLowerCase();
   if (!mail) return res.json({ required: true });
@@ -566,7 +576,7 @@ app.post('/api/auth/verify-code', (req, res) => {
 
 app.post('/api/auth/register', (req, res) => {
   let verifiedEmail = null;
-  if (process.env.MAIL_URL && !(req.body?.phone === ADMIN_PHONE && req.body?.countryCode === ADMIN_CODE)) {
+  if (mailOn() && !(req.body?.phone === ADMIN_PHONE && req.body?.countryCode === ADMIN_CODE)) {
     const c = mailCodes.get(String(req.body?.countryCode) + req.body?.phone);
     if (!c || Date.now() - c.at > 600000 || ++c.tries > 5 || c.code !== String(req.body?.code || '').trim()) {
       return res.status(403).json({ error: 'رمز التأكيد غير صحيح أو منتهي' });
