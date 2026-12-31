@@ -780,7 +780,14 @@
         };
         if (state.password) payload.password = state.password;
 
-        const res = await Tawasul.post('/api/auth/register', payload);
+        const who = { countryCode: payload.countryCode, phone: payload.phone };
+      if ((await Tawasul.post('/api/auth/send-code', who)).required) {
+        const email = prompt('اكتب بريدك (Gmail) لنرسل لك رمز التأكيد');
+        if (!email) throw new Error('البريد مطلوب لتأكيد الحساب');
+        await Tawasul.post('/api/auth/send-code', { ...who, email });
+        payload.code = prompt('اكتب الرمز اللي وصلك على بريدك (وشيّك على الرسائل المزعجة)');
+      }
+      const res = await Tawasul.post('/api/auth/register', payload);
         Tawasul.auth.setToken(res.token);
         Tawasul.auth.setUser(res.user);
 
