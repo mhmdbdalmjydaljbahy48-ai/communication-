@@ -155,6 +155,11 @@ function hideAvatars(data, viewer) {
   return copy;
 }
 function emitToUser(userUid, event, payload) {
+  const m = payload?.message;
+  if (m && m.type !== 'system' && payload.from !== userUid) {
+    if (event === 'message:new') notify(userUid, nameOf(payload.from), 'أرسل لك رسالة', 'msg-' + payload.from);
+    if (event === 'group:message:new') notify(userUid, getGroup(payload.groupId)?.name || 'قروب', `${nameOf(payload.from)} أرسل رسالة`, 'grp-' + payload.groupId);
+  }
   if (!io) return;
   const socks = onlineUsers.get(userUid);
   if (socks) { const safe = hideAvatars(payload, userUid); socks.forEach(sid => io.to(sid).emit(event, safe)); }
@@ -425,7 +430,36 @@ app.use((req, res, next) => {
   }
   next();
 });
+// منع تنزيل ملفات البيانات وكود السيرفر من المتصفح
+app.use((req, res, next) => {
+  let f;
+  try { f = path.posix.normalize(decodeURIComponent(req.path)).toLowerCase(); } catch { return res.sendStatus(400); }
+  if (!f.startsWith('/api') && f !== '/manifest.json' && /\.json$|^\/(data|node_modules)\/|^\/server[\w.-]*\.js$/.test(f)) return res.sendStatus(404);
+  next();
+});
 app.use(express.static(__dirname));
+
+/* ===== إشعارات خارج الموقع (Web Push) ===== */
+let webpush = null, pushSubs = [];
+const pushFile = n => path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), n);
+const savePush = () => { try { fs.writeFileSync(pushFile('push.json'), JSON.stringify(pushSubs)); } catch {} };
+try {
+  webpush = require('web-push');
+  let keys;
+  try { keys = JSON.parse(fs.readFileSync(pushFile('vapid.json'), 'utf8')); }
+  catch { keys = webpush.generateVAPIDKeys(); fs.mkdirSync(path.dirname(pushFile('vapid.json')), { recursive: true }); fs.writeFileSync(pushFile('vapid.json'), JSON.stringify(keys)); }
+  webpush.setVapidDetails('mailto:admin@example.com', keys.publicKey, keys.privateKey);
+  webpush.publicKeyValue = keys.publicKey;
+  try { pushSubs = JSON.parse(fs.readFileSync(pushFile('push.json'), 'utf8')); } catch {}
+} catch (e) { webpush = null; console.warn('الإشعارات متوقفة:', e.message); }
+function notify(userUid, title, body, tag) {
+  if (!webpush || !getUserByUid(userUid)) return;
+  pushSubs.filter(x => x.uid === userUid).forEach(x =>
+    webpush.sendNotification(x.sub, JSON.stringify({ title, body, tag }), { TTL: 60 * 60 }).catch(err => {
+      if (err.statusCode === 404 || err.statusCode === 410) { pushSubs = pushSubs.filter(y => y !== x); savePush(); }
+    }));
+}
+const nameOf = u => getUserByUid(u)?.name || 'شخص';
 
 // ==================== 8) المصادقة ====================
 function signToken(user) {
@@ -1168,7 +1202,7 @@ app.post('/api/groups/:id/join', authMiddleware, (req, res) => {
   if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
   if (g.members.includes(req.uid)) return res.json({ joined: true });
   if (g.joinByRequest === false) {
-    g.members.push(req.uid);
+    g.members.push(req.uid); setImmediate(systemGroupMsg, g, `انضم ${nameOf(req.uid)} للقروب`);
     saveDB();
     emitToGroup(g.id, 'group:updated', { group: groupSummary(g) });
     return res.json({ joined: true });
@@ -1191,7 +1225,7 @@ app.post('/api/groups/:id/join-requests', authMiddleware, (req, res) => {
   const { uid: target, accept } = req.body || {};
   if (!(g.joinRequests || []).includes(target)) return res.status(404).json({ error: 'الطلب غير موجود' });
   g.joinRequests = g.joinRequests.filter(x => x !== target);
-  if (accept && !g.members.includes(target)) g.members.push(target);
+  if (accept && !g.members.includes(target)) { g.members.push(target); setImmediate(systemGroupMsg, g, `انضم ${nameOf(target)} للقروب`); }
   saveDB();
   emitToGroup(g.id, 'group:updated', { group: groupSummary(g) });
   res.json({ ok: true });
@@ -1222,6 +1256,22 @@ app.get('/api/groups/:id/messages/:messageId/seen', authMiddleware, (req, res) =
   if (!m) return res.status(404).json({ error: 'الرسالة غير موجودة' });
   res.json({ names: (m.seenBy || []).map(u => getUserByUid(u)?.name || u) });
 });
+
+app.get('/api/push/key', authMiddleware, (req, res) => res.json({ key: webpush?.publicKeyValue || null }));
+app.post('/api/push/subscribe', authMiddleware, (req, res) => {
+  const { sub, off } = req.body || {};
+  if (!sub?.endpoint) return res.status(400).json({ error: 'اشتراك غير صالح' });
+  pushSubs = pushSubs.filter(x => x.sub.endpoint !== sub.endpoint);
+  if (!off) pushSubs.push({ uid: req.uid, sub });
+  savePush();
+  res.json({ ok: true });
+});
+function systemGroupMsg(g, text) {
+  const msg = { id: crypto.randomUUID(), type: 'system', text, from: 'system', groupId: g.id, timestamp: Date.now(), deletedFor: [] };
+  (db.groupMessages[g.id] = db.groupMessages[g.id] || []).push(msg);
+  saveDB();
+  emitToGroup(g.id, 'group:message:new', { message: msg, groupId: g.id, from: 'system' });
+}
 
 function groupSummary(g) {
   return {
@@ -1469,7 +1519,7 @@ app.post('/api/groups/:id/members', authMiddleware, (req, res) => {
   if (!newUid || !getUserByUid(newUid)) return res.status(404).json({ error: 'المستخدم غير موجود' });
   if (g.members.includes(newUid)) return res.status(409).json({ error: 'عضو بالفعل' });
 
-  g.members.push(newUid);
+  g.members.push(newUid); setImmediate(systemGroupMsg, g, `${nameOf(req.uid)} أضاف ${nameOf(newUid)} للقروب`);
   saveDB();
   emitToGroup(g.id, 'group:updated', { group: groupSummary(g) });
   emitToUser(newUid, 'group:added', { group: groupSummary(g) });
@@ -1659,6 +1709,7 @@ app.post('/api/admin/notification', authMiddleware, adminOnly, (req, res) => {
 
   // بث لجميع المتصلين
   if (io) io.emit('admin:notification', notif);
+  [...new Set(pushSubs.map(x => x.uid))].forEach(u => notify(u, 'إشعار من الإدارة', 'الإدارة أرسلت إشعار جديد', 'admin-' + notif.createdAt));
   res.json({ notification: notif });
 });
 
@@ -2182,6 +2233,25 @@ io.on('connection', (socket) => {
   });
   socket.on('gcall:leave', leaveCall);
   socket.on('disconnecting', leaveCall);
+
+  const typedAt = {};
+  socket.on('typing:start', ({ to } = {}) => {
+    if (!to || !areFriends(socket.uid, to) || Date.now() - (typedAt[to] || 0) < 30000) return;
+    typedAt[to] = Date.now();
+    notify(to, socket.user.name, 'يكتب لك الآن…', 'typing-' + socket.uid);
+  });
+  socket.on('call:offer', ({ to } = {}) => {
+    if (to && areFriends(socket.uid, to)) notify(to, socket.user.name, 'يتصل بك 📞', 'call-' + socket.uid);
+  });
+  socket.on('message:action', ({ to, action } = {}) => {
+    if (action !== 'screenshot' || !to || !areFriends(socket.uid, to)) return;
+    const msg = { id: crypto.randomUUID(), type: 'system', text: `📸 ${socket.user.name} أخذ لقطة شاشة للدردشة`, from: socket.uid, to, timestamp: Date.now(), readAt: Date.now(), deletedFor: [] };
+    const key = convKey(socket.uid, to);
+    (db.messages[key] = db.messages[key] || []).push(msg);
+    saveDB();
+    emitToUser(to, 'message:new', { message: msg, from: socket.uid });
+    emitToUser(socket.uid, 'message:new', { message: msg, from: to });
+  });
 
   socket.on('call:offer', ({ to, offer, type, groupId }) => {
     if (!to && !groupId) return;
