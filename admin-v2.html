@@ -911,7 +911,7 @@
               <span>${esc(u.country || '-')}</span>
             </span>
           </td>
-          <td class="phone-cell">${esc(u.countryCode)} ${esc(u.phone)}</td>
+          <td class="phone-cell">${esc(u.countryCode)} ${esc(u.phone)}<br><small>${esc(u.email || 'بدون إيميل')}</small></td>
           <td style="color:var(--text-muted); font-size:12px;">
             ${Tawasul.ui.formatRelative(u.createdAt)}
           </td>
@@ -1670,7 +1670,7 @@
   const b = document.createElement('button');
   b.className = 'btn btn-primary';
   b.style.cssText = 'position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:50';
-  let enabled = true;
+  let enabled = false;
   const paint = () => { b.textContent = enabled ? '📧 تأكيد الإيميل: شغال' : '📧 تأكيد الإيميل: موقوف'; };
   const fail = e => Tawasul.ui.toast(e.message || 'تعذّر التنفيذ', 'error');
   b.onclick = async () => {
