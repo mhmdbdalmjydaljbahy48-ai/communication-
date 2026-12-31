@@ -1530,9 +1530,9 @@
       });
 
       /* ✏️ رد فعل على رسالة */
-      Tawasul.on('message:reaction', ({ messageId, otherUid, emoji, from }) => {
+      Tawasul.on('message:reaction', ({ messageId, otherUid, emoji, from, groupId }) => {
         if (!state.currentChat) return;
-        const isCurrent = otherUid === state.currentChat.uid ||
+        const isCurrent = (groupId && groupId === state.currentChat.groupId) || otherUid === state.currentChat.uid ||
                           otherUid === uidOf(state.me);
         if (!isCurrent) return;
 
@@ -3131,12 +3131,12 @@
         if (existing === em) {
           // إزالة
           try {
-            await Tawasul.del(`/api/messages/${encodeURIComponent(state.currentChat.uid)}/${encodeURIComponent(messageId)}/react`);
+            await Tawasul.del(`${state.currentChat.isGroup ? `/api/groups/${state.currentChat.groupId}/messages` : `/api/messages/${encodeURIComponent(state.currentChat.uid)}`}/${encodeURIComponent(messageId)}/react`);
             if (msg.reactions) delete msg.reactions[meUid];
           } catch {}
         } else {
           try {
-            await Tawasul.post(`/api/messages/${encodeURIComponent(state.currentChat.uid)}/${encodeURIComponent(messageId)}/react`, { emoji: em });
+            await Tawasul.post(`${state.currentChat.isGroup ? `/api/groups/${state.currentChat.groupId}/messages` : `/api/messages/${encodeURIComponent(state.currentChat.uid)}`}/${encodeURIComponent(messageId)}/react`, { emoji: em });
             if (!msg.reactions) msg.reactions = {};
             msg.reactions[meUid] = em;
           } catch {}
@@ -3232,11 +3232,11 @@
     });
 
     // ===== تعديل الرسالة =====
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-edit-msg]');
       if (!btn) return;
       const m = state.currentChatMessages.find(x => String(x.id) === btn.dataset.editMsg);
-      const text = m && prompt('تعديل الرسالة', m.text);
+      const text = m && await ask('تعديل الرسالة', 'حفظ', m.text);
       if (text && text.trim() && text !== m.text) Tawasul.socket.emit('message:edit', { to: state.currentChat.uid, messageId: m.id, text });
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) markMessagesAsRead(); });
@@ -3482,6 +3482,11 @@
       sheet.appendChild(title);
 
       if (gid) {
+        addBtn('😀 تفاعل', () => {
+        sheet.close();
+        const row = document.querySelector(`.msg-row[data-msg-id="${CSS.escape(msgId)}"]`);
+        if (row) setTimeout(() => showReactionPopup(msgId, row), 50);
+      });
         addBtn('👁 شاهده', async () => {
           try {
             const { names } = await Tawasul.get(`/api/groups/${gid}/messages/${msgId}/seen`);
@@ -3759,10 +3764,55 @@
       await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON() });
     }
     const pushBtn = document.createElement('button');
-    pushBtn.className = 'menu-item'; pushBtn.textContent = '🔔 تفعيل الإشعارات';
+    pushBtn.className = 'menu-item'; pushBtn.innerHTML = '<i class="fas fa-bell"></i> تفعيل الإشعارات';
     pushBtn.onclick = () => enablePush().then(() => Tawasul.ui.toast('تم تفعيل الإشعارات', 'success')).catch(e => Tawasul.ui.toast(e.message, 'error'));
     document.getElementById('logoutBtn').before(pushBtn);
     if (window.Notification?.permission === 'granted') setTimeout(() => enablePush().catch(() => {}), 3000);
+    function ask(title, okText, value) {
+      return new Promise(done => {
+        const d = document.createElement('dialog');
+        d.dir = 'rtl'; d.style.cssText = 'width:min(88vw,360px);padding:20px;text-align:center';
+        d.innerHTML = '<h3 style="margin:0 0 14px"></h3>';
+        d.firstChild.textContent = title;
+        let input = null;
+        if (value !== undefined) {
+          input = document.createElement('textarea'); input.value = value; input.rows = 3;
+          input.style.cssText = 'width:100%;box-sizing:border-box;padding:10px;border-radius:12px;background:#1d1917;color:#fff;border:1px solid #47361f;font:inherit';
+          d.appendChild(input);
+        }
+        [[okText, 'btn btn-primary', true], ['إلغاء', 'btn btn-ghost', false]].forEach(([text, cls, ok]) => {
+          const b = document.createElement('button'); b.className = cls; b.textContent = text;
+          b.onclick = () => d.close(ok ? '1' : ''); d.appendChild(b);
+        });
+        d.onclose = () => { d.remove(); done(d.returnValue ? (input ? input.value : true) : null); };
+        document.body.appendChild(d); d.showModal();
+      });
+    }
+    // ===== فتح القفل بالبصمة =====
+    (async () => {
+      if (!(await window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.())) return;
+      const rand = () => crypto.getRandomValues(new Uint8Array(32));
+      const keyName = () => 'tawasul-bio-' + uidOf(state.me);
+      const setup = document.createElement('button');
+      setup.className = 'menu-item'; setup.innerHTML = '<i class="fas fa-fingerprint"></i> تفعيل البصمة';
+      setup.onclick = () => run(async () => {
+        const c = await navigator.credentials.create({ publicKey: { challenge: rand(), rp: { name: 'تواصل' },
+          user: { id: rand(), name: state.me.username, displayName: state.me.name }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' } } });
+        localStorage.setItem(keyName(), JSON.stringify([...new Uint8Array(c.rawId)]));
+        Tawasul.ui.toast('تم تفعيل البصمة', 'success');
+      });
+      document.getElementById('logoutBtn').before(setup);
+      const open = document.createElement('button');
+      open.type = 'button'; open.className = 'btn btn-ghost btn-block'; open.innerHTML = '<i class="fas fa-fingerprint"></i> فتح بالبصمة';
+      open.onclick = () => run(async () => {
+        const id = JSON.parse(localStorage.getItem(keyName()) || 'null');
+        if (!id) throw new Error('فعّل البصمة من القائمة أولاً');
+        await navigator.credentials.get({ publicKey: { challenge: rand(), userVerification: 'required', allowCredentials: [{ type: 'public-key', id: new Uint8Array(id) }] } });
+        unlockSession();
+      });
+      document.getElementById('sessionLockGo').after(open);
+    })();
     let typingHideTimer = null;
     function showTyping(kind, name) {
       const el = document.getElementById('typingIndicator');
@@ -5015,7 +5065,7 @@
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
-      if (confirm('تسجيل الخروج؟')) {
+      if (await ask('تسجيل الخروج؟', 'خروج')) {
         try { await enablePush(true); } catch {}
         saveLastSeen();
         Tawasul.auth.logout();
