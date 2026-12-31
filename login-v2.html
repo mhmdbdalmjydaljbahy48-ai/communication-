@@ -568,6 +568,58 @@
     });
 
     // ✏️ دالة الدخول المباشرة (بدون الاعتماد على socket-client.js)
+    // ===== تأكيد الإيميل (إجباري للحساب الجديد) =====
+    async function verifyEmail() {
+      const who = { countryCode: state.country.code, phone: state.phone };
+      const id = who.countryCode + who.phone;
+      if (state.verifiedFor === id) return true;
+      state.emailCode = null;
+      if (!(await Tawasul.post('/api/auth/send-code', who)).required) return true;
+      return new Promise(done => {
+        const d = document.createElement('dialog');
+        d.dir = 'rtl';
+        d.style.cssText = 'position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;box-sizing:border-box;border:0;padding:24px;background:#1d1917;color:#fff;text-align:center;overflow:auto';
+        let email = '';
+        const page = (title, text, type, hint, okText, onOk) => {
+          d.innerHTML = `<div style="min-height:100%;display:flex;align-items:center;justify-content:center">
+            <form style="width:100%;max-width:360px;background:#26221f;border:1px solid #47361f;border-radius:24px;padding:32px 24px">
+              <h2 style="color:#f59e0b;margin:0 0 10px;font-size:22px"></h2>
+              <p style="color:#a8a29e;font-size:14px;line-height:1.7"></p>
+              <input required dir="ltr" style="width:100%;box-sizing:border-box;padding:16px;border-radius:12px;border:1px solid #47361f;background:#1d1917;color:#fff;font:inherit;font-size:16px;text-align:center">
+              <p role="alert" style="color:#f87171;min-height:22px;margin:10px 0"></p>
+              <button class="btn btn-primary btn-block"></button>
+              <button type="button" class="btn btn-ghost btn-block" style="margin-top:10px">رجوع</button>
+            </form></div>`;
+          const [form, h, p, input, err] = ['form', 'h2', 'p', 'input', '[role=alert]'].map(q => d.querySelector(q));
+          const [ok, back] = d.querySelectorAll('button');
+          h.textContent = title; p.textContent = text; ok.textContent = okText;
+          input.type = type; input.placeholder = hint;
+          if (type === 'text') { input.inputMode = 'numeric'; input.maxLength = 6; input.autocomplete = 'one-time-code'; }
+          back.onclick = () => { d.close(); d.remove(); done(false); };
+          form.onsubmit = async e => {
+            e.preventDefault();
+            ok.disabled = true; err.textContent = '';
+            try { await onOk(input.value.trim()); } catch (x) { err.textContent = x.message || 'صار خطأ، حاول مرة ثانية'; }
+            ok.disabled = false;
+          };
+          input.focus();
+        };
+        const askEmail = () => page('أدخل إيميلك', 'عشان نتأكد من رقمك وإيميلك', 'email', 'name@gmail.com', 'أرسل الرمز', async value => {
+          email = value;
+          await Tawasul.post('/api/auth/send-code', { ...who, email });
+          page('أدخل الرمز', `أرسلنا لك رسالة على ${email}، أدخل الرمز المرسل لك هنا (وشيّك على الرسائل المزعجة)`, 'text', '000000', 'تأكيد', async code => {
+            await Tawasul.post('/api/auth/verify-code', { ...who, code });
+            state.emailCode = code; state.verifiedFor = id;
+            d.close(); d.remove(); done(true);
+          });
+        });
+        d.oncancel = e => e.preventDefault();
+        document.body.appendChild(d);
+        d.showModal();
+        askEmail();
+      });
+    }
+
     async function doDirectLogin(password) {
       const res = await Tawasul.post('/api/auth/login', {
         countryCode: state.country.code,
@@ -631,7 +683,7 @@
         } else {
           // ✏️ حساب جديد → الخطوة 3
           setLoading(phoneNext, false);
-          goToStep(3);
+          if (await verifyEmail()) goToStep(3);
         }
       } catch (err) {
         Tawasul.ui.toast(err.message || 'تعذّر التحقق من الرقم', 'error');
@@ -780,13 +832,7 @@
         };
         if (state.password) payload.password = state.password;
 
-        const who = { countryCode: payload.countryCode, phone: payload.phone };
-      if ((await Tawasul.post('/api/auth/send-code', who)).required) {
-        const email = prompt('اكتب بريدك (Gmail) لنرسل لك رمز التأكيد');
-        if (!email) throw new Error('البريد مطلوب لتأكيد الحساب');
-        await Tawasul.post('/api/auth/send-code', { ...who, email });
-        payload.code = prompt('اكتب الرمز اللي وصلك على بريدك (وشيّك على الرسائل المزعجة)');
-      }
+        if (state.emailCode) payload.code = state.emailCode;
       const res = await Tawasul.post('/api/auth/register', payload);
         Tawasul.auth.setToken(res.token);
         Tawasul.auth.setUser(res.user);
