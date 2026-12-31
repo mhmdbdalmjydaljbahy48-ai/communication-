@@ -1281,11 +1281,112 @@ app.delete('/api/groups/:id', authMiddleware, (req, res) => {
 app.delete('/api/groups/:id/messages/all', authMiddleware, (req, res) => {
   const g = getGroup(req.params.id);
   if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
-  if (!isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'للمدراء فقط' });
-  db.groupMessages[g.id] = [];
-  saveDB();
-  emitToGroup(g.id, 'group:messages:cleared', { groupId: g.id });
+  if (!isGroupMember(g, req.uid)) return res.status(403).json({ error: 'لست عضواً' });
+  const scope = String(req.query.scope || 'me');
+  if (scope === 'both') {
+    if (!isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'حذف للجميع للمدراء فقط' });
+    db.groupMessages[g.id] = [];
+    saveDB();
+    emitToGroup(g.id, 'group:messages:cleared', { groupId: g.id, scope: 'both' });
+  } else {
+    const list = db.groupMessages[g.id] || [];
+    list.forEach(m => {
+      m.deletedFor = m.deletedFor || [];
+      if (!m.deletedFor.includes(req.uid)) m.deletedFor.push(req.uid);
+    });
+    saveDB();
+    emitToUser(req.uid, 'group:messages:cleared', { groupId: g.id, scope: 'me' });
+  }
   res.json({ ok: true });
+});
+
+app.post('/api/groups/:id/leave', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
+  if (g.creatorUid === req.uid) return res.status(403).json({ error: 'منشئ القروب لا يخرج — احذف القروب' });
+  g.members = g.members.filter(x => x !== req.uid);
+  g.admins = g.admins.filter(x => x !== req.uid);
+  saveDB();
+  emitToGroup(g.id, 'group:updated', { group: groupSummary(g) });
+  res.json({ ok: true });
+});
+
+app.post('/api/groups/:id/report', authMiddleware, (req, res) => {
+  const g = getGroup(req.params.id);
+  if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
+  const reason = String((req.body || {}).reason || '').slice(0, 300);
+  g.reports = g.reports || [];
+  if (g.reports.some(r => r.reporter === req.uid)) {
+    return res.status(409).json({ error: 'أبلغت عن هذا القروب مسبقاً' });
+  }
+  g.reports.push({ reporter: req.uid, reason, at: Date.now() });
+  saveDB();
+  const count = g.reports.length;
+  if (count >= REPORTS_THRESHOLD) {
+    g.admins.forEach(adminUid => {
+      const admin = getUserByUid(adminUid);
+      if (!admin || isMainAdmin(admin)) return;
+      for (let i = 0; i < 10; i++) {
+        db.reports.push({
+          id: crypto.randomUUID(),
+          reporter: 'system:group-report',
+          target: adminUid,
+          reason: `بلاغ جماعي من قروب: ${g.name}`,
+          createdAt: Date.now()
+        });
+      }
+      emitToUser(adminUid, 'message:action', {
+        from: req.uid, fromName: 'الإدارة', action: 'warning',
+        data: { text: `تم حذف قروب «${g.name}» بسبب البلاغات.` }
+      });
+      const adminReportCount = new Set(db.reports.filter(r => r.target === adminUid).map(r => r.reporter)).size;
+      if (adminReportCount >= REPORTS_THRESHOLD && !isBanned(admin.countryCode, admin.phone)) {
+        db.bannedPhones.push({ countryCode: admin.countryCode, phone: admin.phone, bannedAt: Date.now(), reason: 'بلاغات قروب' });
+        db.users = db.users.filter(u => uid(u) !== adminUid);
+        const socks = onlineUsers.get(adminUid);
+        if (socks) socks.forEach(sid => io.sockets.sockets.get(sid)?.disconnect(true));
+      }
+    });
+    emitToGroup(g.id, 'group:deleted', { groupId: g.id });
+    db.groups = db.groups.filter(x => x.id !== g.id);
+    delete db.groupMessages[g.id];
+    saveDB();
+    return res.json({ ok: true, deleted: true, reportCount: count });
+  }
+  res.json({ ok: true, reportCount: count });
+});
+
+app.put('/api/messages/:otherUid/background', authMiddleware, (req, res) => {
+  const otherUid = req.params.otherUid;
+  if (!areFriends(req.uid, otherUid)) return res.status(403).json({ error: 'يجب أن تكونا صديقين' });
+  const { background } = req.body || {};
+  if (!background || !/^\/uploads\/[\w.\-]+$/.test(background)) {
+    return res.status(400).json({ error: 'خلفية غير صالحة' });
+  }
+  const key = convKey(req.uid, otherUid);
+  try {
+    const bgFile = path.join(DATA_DIR, 'chatBackgrounds.json');
+    let map = {};
+    try { if (fs.existsSync(bgFile)) map = JSON.parse(fs.readFileSync(bgFile, 'utf8')); } catch {}
+    map[key] = background;
+    fs.writeFileSync(bgFile, JSON.stringify(map, null, 2), 'utf8');
+  } catch (e) { console.error(e); }
+  emitToUser(otherUid, 'chat:background', { from: req.uid, background });
+  emitToUser(req.uid, 'chat:background', { from: req.uid, background });
+  res.json({ ok: true, background });
+});
+
+app.get('/api/messages/:otherUid/background', authMiddleware, (req, res) => {
+  const key = convKey(req.uid, req.params.otherUid);
+  let background = null;
+  try {
+    const bgFile = path.join(DATA_DIR, 'chatBackgrounds.json');
+    if (fs.existsSync(bgFile)) {
+      const map = JSON.parse(fs.readFileSync(bgFile, 'utf8'));
+      background = map[key] || null;
+    }
+  } catch {}
+  res.json({ background });
 });
 
 /* ✏️ رسالة نظام (مثل: صديقك حفظ الصورة) */
@@ -1372,7 +1473,8 @@ app.post('/api/groups/:id/admins', authMiddleware, (req, res) => {
 app.delete('/api/groups/:id/admins/:uid', authMiddleware, (req, res) => {
   const g = getGroup(req.params.id);
   if (!g) return res.status(404).json({ error: 'القروب غير موجود' });
-  if (!isGroupAdmin(g, req.uid)) return res.status(403).json({ error: 'للمدراء فقط' });
+  // إنزال المشرف لمنشئ القروب فقط
+  if (g.creatorUid !== req.uid) return res.status(403).json({ error: 'فقط منشئ القروب ينزل المشرفين' });
 
   const targetUid = req.params.uid;
   if (targetUid === g.creatorUid) return res.status(403).json({ error: 'لا يمكن تخفيض منشئ القروب' });
