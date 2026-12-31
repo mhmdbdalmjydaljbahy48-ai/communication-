@@ -3718,7 +3718,7 @@
     const tools = document.createElement('div');
     tools.style.cssText = 'display:flex;gap:6px;justify-content:center';
     document.querySelector('.sidebar-header').after(tools);
-    [findBtn, coverBtn].forEach(b => { b.style.cssText = 'font-size:12px;padding:4px 10px'; tools.appendChild(b); });
+    // الأزرار القديمة انشالت من مكانها؛ لا تستدعيها
     function chatVisible() {
       if (document.hidden || !state.currentChat) return false;
       const el = document.getElementById('messagesArea'), r = el.getBoundingClientRect();
