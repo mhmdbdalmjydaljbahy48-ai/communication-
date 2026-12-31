@@ -1873,7 +1873,7 @@
         const timeStr = hasMsg ? Tawasul.ui.formatRelative(lm.timestamp) : '';
         const dotClass = isTyping ? 'typing' : isOnLan ? 'lan' : isOnline ? 'online' : 'offline';
         const statusLabel = typingKind === 'recording' ? 'يسجل صوت'
-          : typingKind === 'camera' ? 'يصور صورة حية'
+          : typingKind === 'camera' ? 'يصور'
           : isTyping ? 'يكتب…'
           : isOnLan ? 'متصل' : isOnline ? 'متصل' : 'غير متصل';
         const statusColor = isTyping ? '#FAFAF9' : isOnLan ? 'var(--blue)' : isOnline ? 'var(--green)' : 'var(--red)';
@@ -3751,27 +3751,18 @@
     });
     // ===== الإشعارات =====
     async function enablePush(off, custom) {
-      if (!('serviceWorker' in navigator) || !window.PushManager || !('Notification' in window)) throw new Error('متصفحك ما يدعم الإشعارات');
-      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      if (!('serviceWorker' in navigator) || !window.PushManager) throw new Error('متصفحك ما يدعم الإشعارات');
+      const reg = await navigator.serviceWorker.register('sw.js');
       await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
-      if (off) {
-        if (sub) {
-          await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), off: true });
-          await sub.unsubscribe();
-        }
-        return;
-      }
-      if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') throw new Error('لازم تسمح بالإشعارات من إعدادات المتصفح');
+      if (off) { if (sub) { await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), off: true }); await sub.unsubscribe(); } return; }
+      if (await Notification.requestPermission() !== 'granted') throw new Error('لازم تسمح بالإشعارات');
       const { key } = await Tawasul.get('/api/push/key');
-      if (!key) throw new Error('الإشعارات غير مفعلة في السيرفر؛ تحقق من تثبيت web-push وإعداد VAPID');
-      const normalizedKey = key.replace(/-/g, '+').replace(/_/g, '/');
-      const paddedKey = normalizedKey.padEnd(Math.ceil(normalizedKey.length / 4) * 4, '=');
-      const bytes = Uint8Array.from(atob(paddedKey), c => c.charCodeAt(0));
+      if (!key) throw new Error('الإشعارات غير مفعلة في السيرفر');
+      const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      if (sub && custom !== undefined) { await sub.unsubscribe(); sub = null; }
       sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
-      const customText = String(custom ?? localStorage.getItem('tawasul-push-text') ?? '').trim().slice(0, 40);
-      await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), custom: customText });
-      return sub;
+      await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), custom: custom ?? localStorage.getItem('tawasul-push-text') ?? '' });
     }
     const pushBtn = document.createElement('button');
     pushBtn.className = 'menu-item'; 
@@ -3857,8 +3848,8 @@
     [['lightbulb', 'اقتراحات', () => run(async () => {
       const text = await ask('اكتب اقتراحك', 'إرسال', '');
       if (!text?.trim()) return;
-      const result = await Tawasul.post('/api/suggest-in', { text });
-      Tawasul.ui.toast(result.emailed ? 'تم إرسال اقتراحك إلى الإدارة عبر البريد، شكراً' : 'تم حفظ اقتراحك، لكن إرسال البريد غير مهيأ في السيرفر حالياً', result.emailed ? 'success' : 'warning');
+      await Tawasul.post('/api/suggest-in', { text });
+      Tawasul.ui.toast('وصل اقتراحك، شكراً', 'success');
     })], ['headset', 'تواصل معنا', () => linksSheet('تواصل مع الإدارة', CONTACT)],
       ['globe', 'مواقعنا', () => linksSheet('مواقعنا', SITES)]].forEach(([icon, label, fn]) => {
       const b = document.createElement('button');
