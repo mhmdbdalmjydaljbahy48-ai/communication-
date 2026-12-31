@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="FT — منصة تواصل اجتماعي عربية تجمع الرسائل والمكالمات الصوتية والفيديو والقروبات في مكان واحد. او مجاني عبر نفس الشبكة، ويدعم 50 دولة.">
+  <meta name="description" content="تواصل — منصة تواصل اجتماعي عربية تجمع الرسائل والمكالمات الصوتية والفيديو في مكان واحد. مجاني عبر نفس الشبكة، ويدعم 50 دولة.">
   <meta name="keywords" content="تواصل اجتماعي, دردشة, مكالمات فيديو, مكالمات صوتية, رسائل فورية, منصة عربية, LAN">
-  <meta name="author" content="FT">
-  <meta property="og:title" content="FT — صوتك ورسالتك في مكان واحد">
+  <meta name="author" content="تواصل">
+  <meta property="og:title" content="تواصل — صوتك ورسالتك في مكان واحد">
   <meta property="og:description" content="منصة تواصل اجتماعي عربية تجمع الرسائل والمكالمات الصوتية والفيديو.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#F59E0B">
-  <title>FT — صوتك ورسالتك في مكان واحد</title>
+  <title>تواصل — صوتك ورسالتك في مكان واحد</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -980,7 +980,7 @@
 
   <div class="loader" id="loader" aria-hidden="true">
     <div class="loader-spinner"></div>
-    <p class="loader-text">مرحباً FT</p>
+    <p class="loader-text">جارٍ التحميل...</p>
   </div>
 
   <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
@@ -989,8 +989,8 @@
   <!-- ============ الهيدر للجوال ============ -->
   <header class="mobile-header">
     <div style="display:flex; align-items:center; gap:10px;">
-      <span class="logo-mark">FT</span>
-      <h2>هلا ومرحبا</h2>
+      <span class="logo-mark">ت</span>
+      <h2>تواصل</h2>
     </div>
     <div class="mobile-actions">
       <!-- ✏️ زر دخول للجوال -->
@@ -1008,7 +1008,7 @@
     <div class="logo">
       <span class="logo-mark">ت</span>
       <div>
-        <h1>FT</h1>
+        <h1>تواصل</h1>
         <p>صوتك. رسالتك. عالمك.</p>
       </div>
     </div>
@@ -1057,7 +1057,7 @@
       <div class="hero-content">
         <div class="hero-badge">
           <span class="dot"></span>
-           منصة تواصل اجتماعي عربية FT
+          منصة تواصل اجتماعي عربية جديدة
         </div>
         <h1>
           صوتك ورسالتك<br>
@@ -1425,7 +1425,7 @@
           </div>
           <div class="form-group">
             <label for="cEmail">البريد الإلكتروني</label>
-            <input type="email" id="cEmail" name="email" placeholder="you@example.com" required>
+            <input type="email" id="cEmail" name="email" placeholder="you@example.com (اختياري)">
             <div class="form-error">الرجاء إدخال بريد إلكتروني صحيح.</div>
           </div>
         </div>
@@ -1814,13 +1814,12 @@
     const contactForm = document.getElementById('contactForm');
     const formSuccess = document.getElementById('formSuccess');
 
-    contactForm.addEventListener('submit', (e) => {
+    contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       let isValid = true;
 
       const validators = [
         { id: 'cName',    test: v => v.trim().length >= 3 },
-        { id: 'cEmail',   test: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) },
         { id: 'cSubject', test: v => v.trim().length >= 3 },
         { id: 'cMessage', test: v => v.trim().length >= 10 }
       ];
@@ -1836,10 +1835,25 @@
         }
       });
 
-      if (isValid) {
+      if (!isValid) return;
+      const val = id => document.getElementById(id).value.trim();
+      const btn = contactForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/suggest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: val('cName'), email: val('cEmail'), subject: val('cSubject'), text: val('cMessage') })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'تعذّر الإرسال');
         formSuccess.classList.add('show');
         contactForm.reset();
         setTimeout(() => formSuccess.classList.remove('show'), 5000);
+      } catch (err) {
+        alert(err instanceof TypeError ? 'تعذّر الاتصال بالخادم' : err.message);
+      } finally {
+        btn.disabled = false;
       }
     });
 
