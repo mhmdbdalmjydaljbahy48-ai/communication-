@@ -381,6 +381,26 @@ io = new Server(server, {
 });
 
 app.use(cors());
+// حظر الجوال: معرّف ثابت للمتصفح في كوكي
+app.use((req, res, next) => {
+  let did = /(?:^|;\s*)did=([a-f0-9]{32})/.exec(req.headers.cookie || '')?.[1];
+  if (!did) {
+    did = crypto.randomBytes(16).toString('hex');
+    res.append('Set-Cookie', `did=${did}; Path=/; Max-Age=315360000; HttpOnly; SameSite=Lax`);
+  }
+  req.did = did;
+  if (req.path.startsWith('/api') && db.bannedPhones.some(b => b.device === did)) {
+    return res.status(403).json({ error: 'هذا الجوال محظور من الموقع' });
+  }
+  const json = res.json.bind(res);
+  res.json = body => {
+    const id = req.uid || (body?.token && body.user?.uid);
+    const user = id && getUserByUid(id);
+    if (user && !user.devices?.includes(did)) { (user.devices = user.devices || []).push(did); saveDB(); }
+    return json(body);
+  };
+  next();
+});
 app.use((req, res, next) => {
   const json = res.json.bind(res);
   res.json = body => json(req.uid ? hideAvatars(body, req.uid) : body);
@@ -1787,6 +1807,12 @@ app.delete('/api/admin/users/:uid', authMiddleware, adminOnly, (req, res) => {
   if (isMainAdmin(target)) return res.status(403).json({ error: 'لا يمكن حذف المدير الرئيسي' });
   if (!isBanned(target.countryCode, target.phone)) {
     db.bannedPhones.push({ countryCode: target.countryCode, phone: target.phone, bannedAt: Date.now() });
+  }
+  if (req.query.device === '1') {
+    const adminDevices = new Set(db.users.filter(u => u.isAdmin && uid(u) !== req.params.uid).flatMap(u => u.devices || []));
+    adminDevices.add(req.did);
+    (target.devices || []).filter(d => !adminDevices.has(d)).forEach(d =>
+      db.bannedPhones.push({ countryCode: 'جوال', phone: d.slice(0, 8), device: d, reason: target.name, bannedAt: Date.now() }));
   }
   db.users = db.users.filter(u => uid(u) !== req.params.uid);
   Object.keys(db.messages).forEach(k => { if (k.includes(req.params.uid)) delete db.messages[k]; });
