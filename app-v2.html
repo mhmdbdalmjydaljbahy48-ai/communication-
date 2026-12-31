@@ -1335,15 +1335,20 @@
       }
     }
 
-    function showBrowserNotification(title, body, options = {}) {
-      if (!('Notification' in window)) return;
-      if (Notification.permission !== 'granted') return;
+    async function showBrowserNotification(title, body, options = {}) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const notificationOptions = {
+        body, icon: '/favicon.ico', badge: '/favicon.ico',
+        tag: options.tag || 'tawasul', renotify: true, ...options
+      };
       try {
-        new Notification(title, {
-          body, icon: '/favicon.ico', badge: '/favicon.ico',
-          tag: options.tag || 'tawasul', renotify: true, ...options
-        });
+        const registration = await navigator.serviceWorker?.getRegistration('/');
+        if (registration) {
+          await registration.showNotification(title, notificationOptions);
+          return;
+        }
       } catch {}
+      try { new Notification(title, notificationOptions); } catch {}
     }
 
     /* ✏️ تنسيق الوقت */
@@ -1377,8 +1382,6 @@
     async function init() {
       applyTheme(localStorage.getItem('tawasul-theme') || 'dark');
       if (!Tawasul.auth.requireAuth()) return;
-
-      requestNotificationPermission();
 
       try {
         const me = await Tawasul.auth.me();
@@ -1456,16 +1459,18 @@
       });
 
       Tawasul.on('message:new', ({ message, from }) => {
-        if (state.currentChat && !state.currentChat.isGroup && state.currentChat.uid === from) {
+        const sender = state.friends.find(f => f.otherUid === from)?.otherUser;
+        const senderName = sender?.name || from;
+        const preview = getPreviewText(message);
+        const viewingChat = state.currentChat && !state.currentChat.isGroup && state.currentChat.uid === from;
+        if (viewingChat) {
           state.currentChatMessages.push(message);
           renderMessages();
           if (chatVisible()) Tawasul.socket.emit('message:read', { messageId: message.id, to: from });
+          else if (message.type !== 'system') showBrowserNotification(senderName, preview, { tag: 'msg-' + from });
         } else {
-          const sender = state.friends.find(f => f.otherUid === from)?.otherUser;
-          const senderName = sender?.name || from;
-          const preview = getPreviewText(message);
           Tawasul.ui.toast(`💬 ${senderName}: ${preview}`, 'info', 4000);
-          showBrowserNotification(senderName, preview, { tag: 'msg-' + from });
+          if (message.type !== 'system') showBrowserNotification(senderName, preview, { tag: 'msg-' + from });
         }
         loadFriends();
       });
@@ -1701,12 +1706,17 @@
         if (state.currentChat?.isGroup && state.currentChat.groupId === groupId) closeChat();
       });
       Tawasul.on('group:message:new', ({ message, groupId, from }) => {
-        if (state.currentChat?.isGroup && state.currentChat.groupId === groupId) {
+        const g = state.groups.find(x => x.id === groupId);
+        const groupName = g?.name || 'قروب';
+        const preview = getPreviewText(message);
+        const viewingGroup = state.currentChat?.isGroup && state.currentChat.groupId === groupId;
+        if (viewingGroup) {
           state.currentChatMessages.push(message);
           renderMessages();
+          if (!chatVisible() && message.type !== 'system') showBrowserNotification(groupName, preview, { tag: 'grp-' + groupId });
         } else {
-          const g = state.groups.find(x => x.id === groupId);
-          Tawasul.ui.toast(`💬 ${g?.name || 'قروب'}: ${getPreviewText(message)}`, 'info', 4000);
+          Tawasul.ui.toast(`💬 ${groupName}: ${preview}`, 'info', 4000);
+          if (message.type !== 'system') showBrowserNotification(groupName, preview, { tag: 'grp-' + groupId });
         }
         loadGroups();
       });
@@ -1875,7 +1885,7 @@
         const statusLabel = typingKind === 'recording' ? 'يسجل صوت'
           : typingKind === 'camera' ? 'يصور'
           : isTyping ? 'يكتب…'
-          : isOnLan ? 'نفس الشبكة' : isOnline ? 'متصل' : 'غير متصل';
+          : isOnLan ? 'متصل' : isOnline ? 'متصل' : 'غير متصل';
         const statusColor = isTyping ? '#FAFAF9' : isOnLan ? 'var(--blue)' : isOnline ? 'var(--green)' : 'var(--red)';
 
         return `
@@ -2666,7 +2676,7 @@
       if (isTyping) {
         sub.innerHTML = `<span style="color:#FAFAF9;font-weight:700">⚪ ${typingEl.textContent || 'يكتب…'}</span>`;
       } else if (isOnLan) {
-        sub.innerHTML = `<span class="lan-tag"><i class="fas fa-wifi"></i> نفس الشبكة</span>`;
+        sub.innerHTML = `<span class="lan-tag">متصل</span>`;
       } else if (isOnline) {
         sub.innerHTML = `<span class="online-tag">🔵 متصل</span>`;
       } else {
@@ -3750,9 +3760,9 @@
       if (m && m.from !== uidOf(state.me)) openUserProfile(m.from);
     });
     // ===== الإشعارات =====
-    async function enablePush(off) {
+    async function enablePush(off, custom) {
       if (!('serviceWorker' in navigator) || !window.PushManager) throw new Error('متصفحك ما يدعم الإشعارات');
-      const reg = await navigator.serviceWorker.register('sw.js');
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
       await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       if (off) { if (sub) { await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), off: true }); await sub.unsubscribe(); } return; }
@@ -3760,14 +3770,33 @@
       const { key } = await Tawasul.get('/api/push/key');
       if (!key) throw new Error('الإشعارات غير مفعلة في السيرفر');
       const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      if (sub && custom !== undefined) { await sub.unsubscribe(); sub = null; }
       sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
-      await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON() });
+      await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), custom: custom ?? localStorage.getItem('tawasul-push-text') ?? '' });
     }
     const pushBtn = document.createElement('button');
-    pushBtn.className = 'menu-item'; pushBtn.innerHTML = '<i class="fas fa-bell"></i> تفعيل الإشعارات';
-    pushBtn.onclick = () => enablePush().then(() => Tawasul.ui.toast('تم تفعيل الإشعارات', 'success')).catch(e => Tawasul.ui.toast(e.message, 'error'));
+    pushBtn.className = 'menu-item'; 
+    const pushOn = () => localStorage.getItem('tawasul-push') !== 'off' && window.Notification?.permission === 'granted';
+    const paintPush = () => { pushBtn.innerHTML = `<i class="fas fa-bell${pushOn() ? '-slash' : ''}"></i> ${pushOn() ? 'إيقاف' : 'تفعيل'} الإشعارات`; };
+    pushBtn.onclick = () => run(async () => {
+      if (pushOn()) {
+        await enablePush(true);
+        localStorage.setItem('tawasul-push', 'off');
+        Tawasul.ui.toast('تم إيقاف الإشعارات');
+      } else {
+        const text = await ask('لإشعار عادي خله فاضي، أو اكتب كلام يظهر بداله', 'تفعيل', localStorage.getItem('tawasul-push-text') || '');
+        if (text === null) return;
+        localStorage.setItem('tawasul-push-text', text.trim());
+        await enablePush(false, text.trim());
+        localStorage.removeItem('tawasul-push');
+        await Tawasul.post('/api/push/test', {});
+        Tawasul.ui.toast('تم التفعيل، وأرسلنا إشعار تجربة', 'success');
+      }
+      paintPush();
+    });
     document.getElementById('logoutBtn').before(pushBtn);
-    if (window.Notification?.permission === 'granted') setTimeout(() => enablePush().catch(() => {}), 3000);
+    paintPush();
+    if (localStorage.getItem('tawasul-push') !== 'off' && window.Notification?.permission === 'granted') setTimeout(() => enablePush().catch(() => {}), 3000);
     function ask(title, okText, value) {
       return new Promise(done => {
         const d = document.createElement('dialog');
@@ -3794,8 +3823,11 @@
       const rand = () => crypto.getRandomValues(new Uint8Array(32));
       const keyName = () => 'tawasul-bio-' + uidOf(state.me);
       const setup = document.createElement('button');
-      setup.className = 'menu-item'; setup.innerHTML = '<i class="fas fa-fingerprint"></i> تفعيل البصمة';
+      setup.className = 'menu-item';
+      const paintBio = () => { setup.innerHTML = `<i class="fas fa-fingerprint"></i> ${state.me && localStorage.getItem(keyName()) ? 'إيقاف' : 'تفعيل'} البصمة`; };
+      setInterval(paintBio, 1500); paintBio();
       setup.onclick = () => run(async () => {
+        if (localStorage.getItem(keyName())) { localStorage.removeItem(keyName()); paintBio(); Tawasul.ui.toast('تم إيقاف البصمة'); return; }
         const c = await navigator.credentials.create({ publicKey: { challenge: rand(), rp: { name: 'تواصل' },
           user: { id: rand(), name: state.me.username, displayName: state.me.name }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
           authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' } } });
@@ -3813,6 +3845,43 @@
       });
       document.getElementById('sessionLockGo').after(open);
     })();
+    // ===== اقتراحات / تواصل معنا / مواقعنا =====
+    // 👇👇 أضف روابطك بين العلامتين، والفاضي يظهر "قريباً"
+    const CONTACT = { 'جيميل': 'mailto:mhmdbdalmjydaljbahy48@gmail.com', 'انستغرام': '', 'سناب شات': '', 'تيليجرام': '', 'فيسبوك': '', 'تويتر': '', 'تيك توك': '', 'واتساب 1': '', 'واتساب 2': '', 'ماسنجر': '' };
+    const SITES = { 'انستغرام': '', 'تيك توك': '', 'يوتيوب': '', 'تيليجرام': '', 'فيسبوك': '', 'موقع آخر': '' };
+    function linksSheet(title, links) {
+      sheet.replaceChildren(); line(title);
+      Object.entries(links).forEach(([name, url]) => addBtn(url ? name : `${name} (قريباً)`, () => url ? window.open(url, '_blank', 'noopener') : Tawasul.ui.toast('قريباً')));
+      addBtn('إغلاق', () => sheet.close());
+      sheet.showModal();
+    }
+    [['lightbulb', 'اقتراحات', () => run(async () => {
+      const text = await ask('اكتب اقتراحك', 'إرسال', '');
+      if (!text?.trim()) return;
+      await Tawasul.post('/api/suggest-in', { text });
+      Tawasul.ui.toast('وصل اقتراحك، شكراً', 'success');
+    })], ['headset', 'تواصل معنا', () => linksSheet('تواصل مع الإدارة', CONTACT)],
+      ['globe', 'مواقعنا', () => linksSheet('مواقعنا', SITES)]].forEach(([icon, label, fn]) => {
+      const b = document.createElement('button');
+      b.className = 'menu-item'; b.innerHTML = `<i class="fas fa-${icon}"></i> ${label}`; b.onclick = fn;
+      document.getElementById('logoutBtn').before(b);
+    });
+    // ===== معلومات القروب عند الضغط على شعاره =====
+    document.getElementById('chatAvatar').addEventListener('click', e => {
+      if (!state.currentChat?.isGroup) return;
+      e.stopPropagation();
+      run(async () => {
+        const { group: g, creator, members } = await Tawasul.get(`/api/groups/${state.currentChat.groupId}/info`);
+        sheet.replaceChildren();
+        if (g.avatar?.startsWith('/') || g.avatar?.startsWith('data:')) {
+          const img = document.createElement('img'); img.src = g.avatar;
+          img.style.cssText = 'width:90px;height:90px;border-radius:50%;object-fit:cover'; sheet.appendChild(img);
+        }
+        line(`الاسم: ${g.name}`); line(`المنشئ: ${creator}`); line(`الوصف: ${g.description || 'لا يوجد'}`); line(`عدد الأعضاء: ${members.length}`);
+        addBtn('إغلاق', () => sheet.close());
+        sheet.showModal();
+      });
+    }, true);
     let typingHideTimer = null;
     function showTyping(kind, name) {
       const el = document.getElementById('typingIndicator');
