@@ -651,6 +651,17 @@
     .chat-header { flex-wrap: wrap; height: auto !important; }
     .chat-header .chat-actions { width: 100%; justify-content: space-around; }
   </style>
+  <style>
+    /* تنسيق الإضافات بنفس شكل المشروع */
+    dialog { background: #26221f !important; color: #fff; border: 1px solid #47361f !important; border-radius: 20px !important; box-shadow: 0 20px 60px #000a; }
+    dialog::backdrop { background: #000a; backdrop-filter: blur(3px); }
+    dialog .btn { display: inline-flex; justify-content: center; align-items: center; min-height: 40px; margin: 4px; border-radius: 999px; border: 1px solid #47361f; }
+    dialog > .btn { display: flex; width: 100%; margin: 6px 0; }
+    dialog input { background: #1d1917; color: #fff; border: 1px solid #47361f; border-radius: 12px; }
+    .msg-row .msg-del-btn { width: 28px; height: 28px; font-size: 12px; border-radius: 50%; background: #ffffff12; }
+    .msg-row:has(.msg-system) > :not(:has(.msg-system)):not(.msg-system), .msg-row:has(.msg-system) .msg-sender-name { display: none !important; }
+    .msg-system { margin: 4px auto; padding: 5px 14px; width: fit-content; border-radius: 999px; background: #f59e0b22; color: #fbbf24; font-size: 12px; text-align: center; }
+  </style>
 </head>
 <body>
 
@@ -2792,6 +2803,8 @@
         }
       } else if (m.type === 'system') {
         bodyHTML = `<div class="msg-system" style="font-size:12px;color:var(--text-muted);text-align:center;padding:6px 12px;background:rgba(245,158,11,0.08);border-radius:20px;border:1px dashed rgba(245,158,11,0.3)">${esc(m.text)}</div>`;
+      } else if (m.type === 'system') {
+        bodyHTML = `<div class="msg-system">${esc(m.text)}</div>`;
       } else if (m.type === 'missed-call') {
         bodyHTML = `
           <div class="msg-missed-call">
@@ -3731,6 +3744,25 @@
       const m = id && state.currentChatMessages.find(x => String(x.id) === id);
       if (m && m.from !== uidOf(state.me)) openUserProfile(m.from);
     });
+    // ===== الإشعارات =====
+    async function enablePush(off) {
+      if (!('serviceWorker' in navigator) || !window.PushManager) throw new Error('متصفحك ما يدعم الإشعارات');
+      const reg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (off) { if (sub) { await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), off: true }); await sub.unsubscribe(); } return; }
+      if (await Notification.requestPermission() !== 'granted') throw new Error('لازم تسمح بالإشعارات');
+      const { key } = await Tawasul.get('/api/push/key');
+      if (!key) throw new Error('الإشعارات غير مفعلة في السيرفر');
+      const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+      await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON() });
+    }
+    const pushBtn = document.createElement('button');
+    pushBtn.className = 'menu-item'; pushBtn.textContent = '🔔 تفعيل الإشعارات';
+    pushBtn.onclick = () => enablePush().then(() => Tawasul.ui.toast('تم تفعيل الإشعارات', 'success')).catch(e => Tawasul.ui.toast(e.message, 'error'));
+    document.getElementById('logoutBtn').before(pushBtn);
+    if (window.Notification?.permission === 'granted') setTimeout(() => enablePush().catch(() => {}), 3000);
     let typingHideTimer = null;
     function showTyping(kind, name) {
       const el = document.getElementById('typingIndicator');
@@ -4982,8 +5014,9 @@
       menu.classList.remove('show');
     });
 
-    document.getElementById('logoutBtn').addEventListener('click', () => {
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
       if (confirm('تسجيل الخروج؟')) {
+        try { await enablePush(true); } catch {}
         saveLastSeen();
         Tawasul.auth.logout();
         window.location.href = 'login-v2.html';
