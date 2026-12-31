@@ -1374,31 +1374,14 @@
     /* ============================================================
        3) تهيئة التطبيق
        ============================================================ */
-    function waitForInit(promise, timeoutMs, message) {
-      let timeoutId;
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => {
-          timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
-        })
-      ]).finally(() => clearTimeout(timeoutId));
-    }
-
     async function init() {
+      applyTheme(localStorage.getItem('tawasul-theme') || 'dark');
+      if (!Tawasul.auth.requireAuth()) return;
+
+      requestNotificationPermission();
+
       try {
-        applyTheme(localStorage.getItem('tawasul-theme') || 'dark');
-        if (!Tawasul || !Tawasul.auth || !Tawasul.auth.requireAuth) {
-          throw new Error('تعذّر تحميل مكتبة الاتصال. تأكد من تحميل socket-client.js ثم أعد المحاولة.');
-        }
-        if (!Tawasul.auth.requireAuth()) return;
-
-        requestNotificationPermission();
-
-        const me = await waitForInit(
-          Tawasul.auth.me(),
-          15000,
-          'انتهت مهلة الاتصال بالخادم أثناء تحميل الحساب. تحقق من الاتصال وحاول مجدداً.'
-        );
+        const me = await Tawasul.auth.me();
         state.me = me;
         renderMyProfile();
 
@@ -1407,11 +1390,7 @@
         Tawasul.socket.connect();
         registerSocketListeners();
 
-        await waitForInit(
-          Promise.all([loadFriends(), loadRequests(), loadGroups(), loadStickers()]),
-          15000,
-          'استغرق تحميل بيانات التطبيق وقتاً أطول من المعتاد. تحقق من اتصال الخادم.'
-        );
+        await Promise.all([loadFriends(), loadRequests(), loadGroups(), loadStickers()]);
 
         try {
           const stored = localStorage.getItem('tawasul-auto-delete');
@@ -1422,15 +1401,9 @@
 
       } catch (err) {
         console.error('[init]', err);
-        if (typeof Tawasul !== 'undefined' && Tawasul.ui && Tawasul.ui.toast) {
-          Tawasul.ui.toast(err.message || 'تعذّر تحميل التطبيق', 'error');
-        } else {
-          console.error('Tawasul client library is unavailable.');
-          window.alert(err.message || 'تعذّر تحميل التطبيق. أعد تحميل الصفحة.');
-        }
+        Tawasul.ui.toast(err.message, 'error');
       } finally {
-        const loader = document.getElementById('pageLoader');
-        if (loader) { loader.classList.add('hidden'); loader.style.display = 'none'; }
+        document.getElementById('pageLoader').classList.add('hidden');
       }
     }
 
@@ -3777,19 +3750,42 @@
       if (m && m.from !== uidOf(state.me)) openUserProfile(m.from);
     });
     // ===== الإشعارات =====
+    function vapidToBytes(key) {
+      const pad = '='.repeat((4 - (key.length % 4)) % 4);
+      const b64 = (key + pad).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(b64);
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
     async function enablePush(off, custom) {
       if (!('serviceWorker' in navigator) || !window.PushManager) throw new Error('متصفحك ما يدعم الإشعارات');
-      const reg = await navigator.serviceWorker.register('sw.js');
+      if (!window.isSecureContext) throw new Error('الإشعارات تحتاج HTTPS');
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
       await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
-      if (off) { if (sub) { await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), off: true }); await sub.unsubscribe(); } return; }
-      if (await Notification.requestPermission() !== 'granted') throw new Error('لازم تسمح بالإشعارات');
+      if (off) {
+        if (sub) {
+          try { await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), off: true }); } catch {}
+          try { await sub.unsubscribe(); } catch {}
+        }
+        return;
+      }
+      if (await Notification.requestPermission() !== 'granted') throw new Error('لازم تسمح بالإشعارات من إعدادات المتصفح');
       const { key } = await Tawasul.get('/api/push/key');
-      if (!key) throw new Error('الإشعارات غير مفعلة في السيرفر');
-      const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-      if (sub && custom !== undefined) { await sub.unsubscribe(); sub = null; }
-      sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
-      await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), custom: custom ?? localStorage.getItem('tawasul-push-text') ?? '' });
+      if (!key) throw new Error('الإشعارات غير مفعلة في السيرفر — ثبّت web-push');
+      const bytes = vapidToBytes(key);
+      if (sub && custom !== undefined) {
+        try { await sub.unsubscribe(); } catch {}
+        sub = null;
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+      }
+      await Tawasul.post('/api/push/subscribe', {
+        sub: sub.toJSON(),
+        custom: custom ?? localStorage.getItem('tawasul-push-text') ?? ''
+      });
     }
     const pushBtn = document.createElement('button');
     pushBtn.className = 'menu-item'; 
@@ -4809,7 +4805,7 @@
         Tawasul.ui.toast(err.message || 'فشل النشر', 'error');
       } finally {
         publishStatusBtn.disabled = false;
-        publishBtn.innerHTML = '<i class="fas fa-share"></i> نشر الحالة';
+        publishStatusBtn.innerHTML = '<i class="fas fa-share"></i> نشر الحالة';
       }
     });
 
