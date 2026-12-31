@@ -911,7 +911,7 @@
               <span>${esc(u.country || '-')}</span>
             </span>
           </td>
-          <td class="phone-cell">${esc(u.countryCode)} ${esc(u.phone)}</td>
+          <td class="phone-cell">${esc(u.countryCode)} ${esc(u.phone)}<br><small>${esc(u.email || 'بدون إيميل')}</small></td>
           <td style="color:var(--text-muted); font-size:12px;">
             ${Tawasul.ui.formatRelative(u.createdAt)}
           </td>
