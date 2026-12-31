@@ -155,29 +155,11 @@ function hideAvatars(data, viewer) {
   walk(copy);
   return copy;
 }
-function msgPreview(m) {
-  if (!m) return 'أرسل لك رسالة';
-  if (m.type === 'image') return '📷 صورة';
-  if (m.type === 'video') return '🎬 فيديو';
-  if (m.type === 'audio') return '🎤 رسالة صوتية';
-  if (m.type === 'file') return '📎 ملف' + (m.fileName ? `: ${m.fileName}` : '');
-  if (m.type === 'sticker') return 'ملصق';
-  if (m.type === 'missed-call') return m.text || 'مكالمة فائتة';
-  const t = String(m.text || '').trim();
-  if (!t) return 'أرسل لك رسالة';
-  return t.length > 80 ? t.slice(0, 80) + '…' : t;
-}
-
 function emitToUser(userUid, event, payload) {
   const m = payload?.message;
   if (m && m.type !== 'system' && payload.from !== userUid) {
-    if (event === 'message:new') {
-      notify(userUid, nameOf(payload.from), msgPreview(m), 'msg-' + payload.from, '/app-v2.html');
-    }
-    if (event === 'group:message:new') {
-      const gName = getGroup(payload.groupId)?.name || 'قروب';
-      notify(userUid, gName, `${nameOf(payload.from)}: ${msgPreview(m)}`, 'grp-' + payload.groupId, '/app-v2.html');
-    }
+    if (event === 'message:new') notify(userUid, nameOf(payload.from), 'أرسل لك رسالة', 'msg-' + payload.from);
+    if (event === 'group:message:new') notify(userUid, getGroup(payload.groupId)?.name || 'قروب', `${nameOf(payload.from)} أرسل رسالة`, 'grp-' + payload.groupId);
   }
   if (!io) return;
   const socks = onlineUsers.get(userUid);
@@ -479,19 +461,12 @@ function sendPush(x, data) {
     throw err;
   });
 }
-function notify(userUid, title, body, tag, url) {
-  if (!webpush || !getUserByUid(userUid)) return;
+function notify(userUid, title, body, tag) {
+  if (!webpush || !getUserByUid(userUid) || onlineUsers.has(userUid)) return;
   const kind = String(tag || '').split('-')[0];
   pushSubs.filter(x => x.uid === userUid).forEach(x => {
     const hide = x.custom && disguise[kind];
-    sendPush(x, {
-      title: hide ? x.custom : title,
-      body: hide ? disguise[kind] : body,
-      tag: hide ? kind : tag,
-      url: url || '/app-v2.html',
-      icon: '/favicon.ico',
-      badge: '/favicon.ico'
-    }).catch(() => {});
+    sendPush(x, { title: hide ? x.custom : title, body: hide ? disguise[kind] : body, tag: hide ? kind : tag }).catch(() => {});
   });
 }
 const nameOf = u => getUserByUid(u)?.name || 'شخص';
@@ -571,14 +546,18 @@ app.post('/api/auth/login', (req, res) => {
 /* ===== رمز تأكيد بالبريد عند إنشاء الحساب فقط ===== */
 const mailCodes = new Map();
 const mailOffFile = () => path.join(DATA_DIR, 'email-verify-off');
-const mailOn = () => !!process.env.MAIL_URL && !fs.existsSync(mailOffFile());
+const mailVerifyConfigured = () => process.env.MAIL_VERIFY_ENABLED === 'true' && !!process.env.MAIL_URL;
+const mailOn = () => mailVerifyConfigured() && !fs.existsSync(mailOffFile());
 app.get('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
-  res.json({ enabled: !fs.existsSync(mailOffFile()), configured: !!process.env.MAIL_URL });
+  res.json({ enabled: mailOn(), configured: mailVerifyConfigured() });
 });
 app.post('/api/admin/email-verify', authMiddleware, adminOnly, (req, res) => {
+  if (req.body?.enabled && !mailVerifyConfigured()) {
+    return res.status(400).json({ error: 'تأكيد الإيميل مؤجل حالياً أو إعدادات البريد غير مكتملة' });
+  }
   if (req.body?.enabled) fs.rmSync(mailOffFile(), { force: true });
   else fs.writeFileSync(mailOffFile(), '1');
-  res.json({ ok: true });
+  res.json({ ok: true, enabled: mailOn() });
 });
 app.post('/api/auth/send-code', async (req, res) => {
   if (!mailOn()) return res.json({ required: false });
@@ -1360,11 +1339,12 @@ app.get('/api/groups/:id/messages/:messageId/seen', authMiddleware, (req, res) =
 app.get('/api/push/key', authMiddleware, (req, res) => res.json({ key: webpush?.publicKeyValue || null }));
 app.post('/api/push/subscribe', authMiddleware, (req, res) => {
   const { sub, off, custom } = req.body || {};
-  if (!sub?.endpoint) return res.status(400).json({ error: 'اشتراك غير صالح' });
-  pushSubs = pushSubs.filter(x => x.sub.endpoint !== sub.endpoint);
+  if (!webpush) return res.status(503).json({ error: 'خدمة الإشعارات غير مهيأة في السيرفر' });
+  if (!sub?.endpoint || (!off && (!sub.keys?.p256dh || !sub.keys?.auth))) return res.status(400).json({ error: 'اشتراك الإشعارات غير مكتمل' });
+  pushSubs = pushSubs.filter(x => x?.sub?.endpoint !== sub.endpoint);
   if (!off) pushSubs.push({ uid: req.uid, sub, custom: String(custom || '').trim().slice(0, 40) });
   savePush();
-  res.json({ ok: true });
+  res.json({ ok: true, enabled: !off });
 });
 app.post('/api/push/test', authMiddleware, async (req, res) => {
   if (!webpush) return res.status(500).json({ error: 'مكتبة web-push غير مثبتة في السيرفر' });
@@ -2351,8 +2331,10 @@ io.on('connection', (socket) => {
     if (peers.length >= 6) return ack({ error: 'المكالمة ممتلئة' });
     socket.join(gRoom(g.id));
     ack({ peers });
-    if (!peers.length) g.members.filter(u => u !== socket.uid).forEach(u =>
-      emitToUser(u, 'message:action', { from: socket.uid, fromName: socket.user.name, action: 'groupCall', data: { group: g.name } }));
+    if (!peers.length) g.members.filter(u => u !== socket.uid).forEach(u => {
+      emitToUser(u, 'message:action', { from: socket.uid, fromName: socket.user.name, action: 'groupCall', data: { group: g.name } });
+      notify(u, socket.user.name, `بدأ مكالمة جماعية في ${g.name}`, 'call-' + g.id);
+    });
   });
   socket.on('gcall:signal', ({ to, data } = {}) => {
     const target = io.sockets.sockets.get(to);
