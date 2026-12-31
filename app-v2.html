@@ -3837,15 +3837,39 @@
     })();
     // ===== اقتراحات / تواصل معنا / مواقعنا =====
     // 👇👇 أضف روابطك بين العلامتين، والفاضي يظهر "قريباً"
-    const CONTACT = { 'جيميل': 'mailto:mhmdbdalmjydaljbahy48@gmail.com', 'انستغرام': '', 'سناب شات': '', 'تيليجرام': '', 'فيسبوك': '', 'تويتر': '', 'تيك توك': '', 'واتساب 1': '', 'واتساب 2': '', 'ماسنجر': '' };
+    const CONTACT = { 'جيميل': '', 'انستغرام': '', 'سناب شات': '', 'تيليجرام': '', 'فيسبوك': '', 'تويتر': '', 'تيك توك': '', 'واتساب 1': '', 'واتساب 2': '', 'ماسنجر': '' };
     const SITES = { 'انستغرام': '', 'تيك توك': '', 'يوتيوب': '', 'تيليجرام': '', 'فيسبوك': '', 'موقع آخر': '' };
+    // أيقونة ولون كل برنامج
+    const ICONS = {
+      'جيميل': ['fas fa-envelope', '#EA4335'], 'انستغرام': ['fab fa-instagram', 'linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)'],
+      'سناب شات': ['fab fa-snapchat', '#FFFC00', '#000'], 'تيليجرام': ['fab fa-telegram', '#229ED9'],
+      'فيسبوك': ['fab fa-facebook-f', '#1877F2'], 'تويتر': ['fab fa-x-twitter', '#000'], 'تيك توك': ['fab fa-tiktok', '#010101'],
+      'واتساب 1': ['fab fa-whatsapp', '#25D366'], 'واتساب 2': ['fab fa-whatsapp', '#128C7E'],
+      'ماسنجر': ['fab fa-facebook-messenger', '#0084FF'], 'يوتيوب': ['fab fa-youtube', '#FF0000'], 'موقع آخر': ['fas fa-globe', '#6B7280']
+    };
     function linksSheet(title, links) {
+      sheet.style.cssText = 'width:min(92vw,400px);max-height:85vh;border:0;border-radius:20px;padding:20px;background:var(--card);color:var(--text);overflow:auto';
       sheet.replaceChildren(); line(title);
-      Object.entries(links).forEach(([name, url]) => addBtn(url ? name : `${name} (قريباً)`, () => url ? window.open(url, '_blank', 'noopener') : Tawasul.ui.toast('قريباً')));
+      Object.entries(links).forEach(([name, url]) => {
+        addBtn('', () => {
+          if (!url) return Tawasul.ui.toast('قريباً');
+          if (url.startsWith('mailto:')) location.href = url; else window.open(url, '_blank', 'noopener');
+        });
+        const b = sheet.lastElementChild;
+        const [icon, bg, color = '#fff'] = ICONS[name] || ICONS['موقع آخر'];
+        const badge = document.createElement('span');
+        badge.style.cssText = `width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;background:${bg};color:${color}`;
+        badge.innerHTML = `<i class="${icon}"></i>`;
+        const label = document.createElement('span');
+        label.textContent = url ? name : `${name} (قريباً)`;
+        b.style.display = 'flex'; b.style.width = '100%'; b.style.margin = '4px 0'; b.style.alignItems = 'center'; b.style.justifyContent = 'flex-start'; b.style.gap = '12px';
+        b.append(badge, label);
+      });
       addBtn('إغلاق', () => sheet.close());
       sheet.showModal();
     }
     [['lightbulb', 'اقتراحات', () => run(async () => {
+      return Tawasul.ui.toast('قريباً'); // موقّف مؤقتاً — احذف هذا السطر لتشغيله
       const text = await ask('اكتب اقتراحك', 'إرسال', '');
       if (!text?.trim()) return;
       await Tawasul.post('/api/suggest-in', { text });
@@ -3856,21 +3880,44 @@
       b.className = 'menu-item'; b.innerHTML = `<i class="fas fa-${icon}"></i> ${label}`; b.onclick = fn;
       document.getElementById('logoutBtn').before(b);
     });
-    // ===== معلومات القروب عند الضغط على شعاره =====
-    document.getElementById('chatAvatarWrap')?.addEventListener('click', e => {
+    // ===== معلومات القروب بالضغط المطوّل على شعاره =====
+    const groupAvatarEl = document.getElementById('chatAvatarWrap');
+    let groupPressTimer = null, groupLongPressed = false;
+    const showGroupInfo = () => run(async () => {
+      const { group: g, creator, members } = await Tawasul.get(`/api/groups/${state.currentChat.groupId}/info`);
+      sheet.style.cssText = 'width:min(92vw,400px);max-height:85vh;border:0;border-radius:20px;padding:20px;background:var(--card);color:var(--text);overflow:auto';
+      sheet.replaceChildren();
+      const logo = document.createElement(g.avatar ? 'img' : 'div');
+      logo.style.cssText = 'width:110px;height:110px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:40px;color:#1C1917;background:linear-gradient(135deg,#F59E0B,#D97706)';
+      if (g.avatar) logo.src = g.avatar; else logo.innerHTML = '<i class="fas fa-users"></i>';
+      sheet.appendChild(logo);
+      const created = g.createdAt ? new Date(g.createdAt).toLocaleDateString('ar-EG') : 'غير معروف';
+      line(`الاسم: ${g.name}`); line(`المنشئ: ${creator || 'غير معروف'}`); line(`الوصف: ${g.description || 'لا يوجد'}`);
+      line(`تاريخ الإنشاء: ${created}`); line(`عدد الأعضاء: ${members.length}`);
+      addBtn('إغلاق', () => sheet.close());
+      if (!sheet.open) sheet.showModal();
+    });
+    const openGroupInfo = () => {
+      clearTimeout(groupPressTimer);
+      if (groupLongPressed || !state.currentChat?.isGroup) return;
+      groupLongPressed = true;
+      showGroupInfo();
+    };
+    const cancelGroupPress = () => clearTimeout(groupPressTimer);
+    groupAvatarEl.style.cssText += ';-webkit-touch-callout:none;user-select:none;-webkit-user-select:none';
+    groupAvatarEl.addEventListener('pointerdown', () => {
+      cancelGroupPress();
+      groupLongPressed = false;
+      if (state.currentChat?.isGroup) groupPressTimer = setTimeout(openGroupInfo, 600);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => groupAvatarEl.addEventListener(ev, cancelGroupPress));
+    groupAvatarEl.addEventListener('contextmenu', e => {
       if (!state.currentChat?.isGroup) return;
-      e.stopPropagation();
-      run(async () => {
-        const { group: g, creator, members } = await Tawasul.get(`/api/groups/${state.currentChat.groupId}/info`);
-        sheet.replaceChildren();
-        if (g.avatar?.startsWith('/') || g.avatar?.startsWith('data:')) {
-          const img = document.createElement('img'); img.src = g.avatar;
-          img.style.cssText = 'width:90px;height:90px;border-radius:50%;object-fit:cover'; sheet.appendChild(img);
-        }
-        line(`الاسم: ${g.name}`); line(`المنشئ: ${creator}`); line(`الوصف: ${g.description || 'لا يوجد'}`); line(`عدد الأعضاء: ${members.length}`);
-        addBtn('إغلاق', () => sheet.close());
-        sheet.showModal();
-      });
+      e.preventDefault(); openGroupInfo();
+    });
+    // يمنع النقرة اللي تجي بعد الضغط المطوّل من فتح تغيير الشعار
+    window.addEventListener('click', e => {
+      if (groupLongPressed && groupAvatarEl.contains(e.target)) { e.stopPropagation(); e.preventDefault(); groupLongPressed = false; }
     }, true);
     let typingHideTimer = null;
     function showTyping(kind, name) {
