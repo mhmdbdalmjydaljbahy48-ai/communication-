@@ -1335,15 +1335,20 @@
       }
     }
 
-    function showBrowserNotification(title, body, options = {}) {
-      if (!('Notification' in window)) return;
-      if (Notification.permission !== 'granted') return;
+    async function showBrowserNotification(title, body, options = {}) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const notificationOptions = {
+        body, icon: '/favicon.ico', badge: '/favicon.ico',
+        tag: options.tag || 'tawasul', renotify: true, ...options
+      };
       try {
-        new Notification(title, {
-          body, icon: '/favicon.ico', badge: '/favicon.ico',
-          tag: options.tag || 'tawasul', renotify: true, ...options
-        });
+        const registration = await navigator.serviceWorker?.getRegistration('/');
+        if (registration) {
+          await registration.showNotification(title, notificationOptions);
+          return;
+        }
       } catch {}
+      try { new Notification(title, notificationOptions); } catch {}
     }
 
     /* ✏️ تنسيق الوقت */
@@ -1377,8 +1382,6 @@
     async function init() {
       applyTheme(localStorage.getItem('tawasul-theme') || 'dark');
       if (!Tawasul.auth.requireAuth()) return;
-
-      requestNotificationPermission();
 
       try {
         const me = await Tawasul.auth.me();
@@ -1456,16 +1459,18 @@
       });
 
       Tawasul.on('message:new', ({ message, from }) => {
-        if (state.currentChat && !state.currentChat.isGroup && state.currentChat.uid === from) {
+        const sender = state.friends.find(f => f.otherUid === from)?.otherUser;
+        const senderName = sender?.name || from;
+        const preview = getPreviewText(message);
+        const viewingChat = state.currentChat && !state.currentChat.isGroup && state.currentChat.uid === from;
+        if (viewingChat) {
           state.currentChatMessages.push(message);
           renderMessages();
           if (chatVisible()) Tawasul.socket.emit('message:read', { messageId: message.id, to: from });
+          else if (message.type !== 'system') showBrowserNotification(senderName, preview, { tag: 'msg-' + from });
         } else {
-          const sender = state.friends.find(f => f.otherUid === from)?.otherUser;
-          const senderName = sender?.name || from;
-          const preview = getPreviewText(message);
           Tawasul.ui.toast(`💬 ${senderName}: ${preview}`, 'info', 4000);
-          showBrowserNotification(senderName, preview, { tag: 'msg-' + from });
+          if (message.type !== 'system') showBrowserNotification(senderName, preview, { tag: 'msg-' + from });
         }
         loadFriends();
       });
@@ -1701,12 +1706,17 @@
         if (state.currentChat?.isGroup && state.currentChat.groupId === groupId) closeChat();
       });
       Tawasul.on('group:message:new', ({ message, groupId, from }) => {
-        if (state.currentChat?.isGroup && state.currentChat.groupId === groupId) {
+        const g = state.groups.find(x => x.id === groupId);
+        const groupName = g?.name || 'قروب';
+        const preview = getPreviewText(message);
+        const viewingGroup = state.currentChat?.isGroup && state.currentChat.groupId === groupId;
+        if (viewingGroup) {
           state.currentChatMessages.push(message);
           renderMessages();
+          if (!chatVisible() && message.type !== 'system') showBrowserNotification(groupName, preview, { tag: 'grp-' + groupId });
         } else {
-          const g = state.groups.find(x => x.id === groupId);
-          Tawasul.ui.toast(`💬 ${g?.name || 'قروب'}: ${getPreviewText(message)}`, 'info', 4000);
+          Tawasul.ui.toast(`💬 ${groupName}: ${preview}`, 'info', 4000);
+          if (message.type !== 'system') showBrowserNotification(groupName, preview, { tag: 'grp-' + groupId });
         }
         loadGroups();
       });
@@ -3752,7 +3762,7 @@
     // ===== الإشعارات =====
     async function enablePush(off, custom) {
       if (!('serviceWorker' in navigator) || !window.PushManager) throw new Error('متصفحك ما يدعم الإشعارات');
-      const reg = await navigator.serviceWorker.register('sw.js');
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
       await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       if (off) { if (sub) { await Tawasul.post('/api/push/subscribe', { sub: sub.toJSON(), off: true }); await sub.unsubscribe(); } return; }
